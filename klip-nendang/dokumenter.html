@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Dokumenter Sekolah</title>
+<meta name="description" content="Penyusun video dokumenter: warna sinematik otomatis, bab, tulisan, dan musik. Jalan di HP.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1c1917">
+<link rel="stylesheet" href="style.css?v=9"><link rel="stylesheet" href="dok.css?v=9"></head><body><div id="app">
+<header><b class="logo"><i></i>Dokumenter</b><a id="lain" href="index.html">Mode lain</a><button id="exp" class="hot" hidden>Jadikan video</button></header>
+<section id="home">
+ <h1>Cerita sekolahmu, dari dulu sampai kini</h1><p class="tip">Bab di bawah mengikuti juknis Tantangan Video Revitalisasi SMA 2026. Masukkan klip ke babnya, sisanya disusun otomatis.</p>
+ <label class="fld">Judul video<input type="text" id="judul" maxlength="60" value="Belum Lulus Sudah Bagus"></label>
+ <label class="fld">Nama sekolah<input type="text" id="sub" maxlength="70" placeholder="Contoh: SMA Negeri 1 ..."></label>
+ <label class="fld">Menu revitalisasi yang diterima, satu baris satu<textarea id="menu" rows="4" placeholder="Contoh:&#10;Rehabilitasi ruang kelas&#10;Pembangunan toilet"></textarea></label>
+ <h3>Bentuk video</h3><div class="chips" id="bentuk"></div>
+ <h3>Lama video</h3><div class="chips" id="lama"></div>
+ <h3>Rekaman per bab</h3><div id="babs"></div><button id="tambah">Tambah bab</button>
+ <p class="tip" style="margin-top:14px">Video dan foto bisa. Pakai file asli dari kamera, karena kiriman WhatsApp biasa sudah diburamkan.</p>
+ <button id="susun" class="hot lebar" disabled>Susun video</button>
+</section>
+<section id="proc" hidden><div class="scan lebar2"><canvas id="pv" width="640" height="360"></canvas><i></i></div><div class="todo"><h2>Menyusun dokumenter</h2><p id="pt" role="status"></p><progress id="pp" max="1" value="0"></progress><p class="tip">Biarkan layar menyala.</p></div></section>
+<section id="ed" hidden><div class="mon dokm"><canvas id="cv"></canvas><video id="res" controls playsinline hidden></video></div>
+<div class="work"><div class="trans"><button id="play">Putar</button><span id="clock"></span><button id="asli" aria-pressed="false">Lihat asli</button></div><input type="range" id="scr" min="0" max="1000" value="0" aria-label="Posisi video">
+ <div class="tabs" id="p-urut"><div id="list"></div></div>
+ <div class="tabs" id="p-warna" hidden><h3>Suasana warna</h3><div class="picks lb" id="looks"></div><label class="fld">Kekuatan<input type="range" id="w-k" min="0" max="100" value="80"></label><label class="fld">Terang<input type="range" id="w-e" min="-50" max="50" value="0"></label><label class="fld">Kontras<input type="range" id="w-c" min="-50" max="50" value="0"></label><label class="fld">Saturasi<input type="range" id="w-s" min="-50" max="50" value="0"></label><label class="fld">Dingin ke hangat<input type="range" id="w-t" min="-50" max="50" value="0"></label><label class="fld">Warnai langit putih<input type="range" id="w-l" min="0" max="100" value="45"></label><div class="chips" id="bar"></div><button id="w-r">Kembalikan warna</button></div>
+ <div class="tabs" id="p-teks" hidden><label class="fld">Judul<input type="text" id="t-j"></label><label class="fld">Nama sekolah<input type="text" id="t-s"></label><h3>Judul bab</h3><div id="t-b"></div><label class="fld">Tulisan penutup, satu baris satu tulisan<textarea id="t-k" rows="4" placeholder="Terima kasih&#10;Dibuat oleh ..."></textarea></label><h3>Huruf</h3><div class="chips" id="huruf"></div><button id="t-w" hidden>Buat subtitle wawancara</button></div>
+ <div class="tabs" id="p-cek" hidden><h3>Cek aturan lomba</h3><p id="ckn" class="tip"></p><ul id="cek"></ul><p class="tip">Yang tetap perlu kamu cek sendiri: tidak ada logo atau watermark selain bumper, tidak ada video dari luar, dan bangunan terlihat bersih.</p></div>
+ <div class="tabs" id="p-suara" hidden><h3>Musik</h3><div class="chips" id="mus"></div><input type="file" id="mf" accept="audio/*"><label for="mf" class="btn" id="mfl">Pakai lagu dari HP</label><label class="fld">Volume musik<input type="range" id="mv" min="0" max="100" value="55"></label><label class="fld">Suara asli rekaman<input type="range" id="vv" min="0" max="100" value="35"></label><input type="file" id="nf" accept="audio/*"><label for="nf" class="btn" id="nfl">Tambah rekaman narasi</label></div>
+</div><nav id="nav" style="grid-template-columns:repeat(6,1fr)"><button data-t="urut" aria-current="true">Urutan</button><button data-t="warna">Warna</button><button data-t="teks">Tulisan</button><button data-t="suara">Suara</button><button data-t="cek">Aturan</button><button data-t="balik">Klip</button></nav></section>
+<div id="rend" hidden role="status"><b id="rt"></b><progress id="rp" max="1" value="0"></progress><span>Biarkan layar menyala dan jangan pindah aplikasi.</span><button id="rstop">Batalkan</button></div>
+<div id="done" hidden><b id="dt"></b><button id="dsave" class="hot">Simpan ke HP</button><button id="dshare" hidden>Bagikan</button><button id="dback">Kembali mengedit</button></div><div id="toast" role="status"></div></div><script src="dok.js?v=9"></script></body></html>
