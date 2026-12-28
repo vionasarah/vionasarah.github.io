@@ -23,7 +23,8 @@ for n, w in dict(cutter=1200, ring=1200, ball=600, butter=360, egg=360, milk=300
 for p in glob.glob(IN + '/over-*.png') + glob.glob(IN + '/plain-*.png') + glob.glob(IN + '/top-*.png'):
     n = os.path.basename(p)[:-4]
     if os.path.getsize(p): save(raw(n) if n.startswith('top') else cutout(p), n, 560 if n.startswith('over') else 1000, 82)
-if have('plain-chocolate'): save(cutout(f'{IN}/plain-chocolate.png'), 'over-chocolate', 560, 84)      # the chocolate donut in the box is chocolate only
+for n in ('chocolate', 'matcha'):      # in the box these two are glaze only
+    if have('plain-' + n): save(cutout(f'{IN}/plain-{n}.png'), 'over-' + n, 560, 84)
 for n in ('field', 'field-tall'):
     if have(n): save(grade(f'{IN}/{n}.png'), n, 1800 if n == 'field' else 900, 80)
 for n in ('ear', 'ear-tall'):
