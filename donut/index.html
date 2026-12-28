@@ -41,7 +41,10 @@
   <!-- SCENE 01. Phase 2 replaces this still with the camera move into the field. -->
   <section class="origin" id="origin">
     <div class="field">
-      <img id="wheat" src="img/wheat.webp" srcset="img/wheat-s.webp 1100w, img/wheat.webp 2000w" sizes="max(100vw, 160vh)" width="2000" height="1250" loading="lazy" decoding="async" alt="One ear of ripe wheat in focus, with the field behind it in low sun">
+      <picture>
+        <source media="(max-width:560px),(max-aspect-ratio:1/1)" srcset="img/wheat-tall-s.webp 720w, img/wheat-tall.webp 1080w" sizes="max(100vw, 57vh)" width="1080" height="1920">
+        <img id="wheat" src="img/wheat.webp" srcset="img/wheat-s.webp 1100w, img/wheat.webp 2000w" sizes="max(100vw, 160vh)" width="2000" height="1250" loading="lazy" decoding="async" alt="One ear of ripe wheat in focus, with the field behind it in low sun">
+      </picture>
       <div class="tell">
         <h2>It starts with one ear of wheat.</h2>
         <p>Long before the glaze there is a field, a dry summer and a grain that is ready to be cut.</p>

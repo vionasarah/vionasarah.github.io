@@ -45,5 +45,7 @@ for p in glob.glob(IN + '/f-*.png'):
     n = os.path.basename(p)[2:-4]; i = cutout(p); save(i, n, 1100, 84); save(i, n + '-s', 640, 80)
 if os.path.exists(IN + '/wheat.png'):
     i = grade(IN + '/wheat.png'); save(i, 'wheat', 2000, 80); save(i, 'wheat-s', 1100, 78)
+if os.path.exists(IN + '/wheat-tall.png'):
+    i = grade(IN + '/wheat-tall.png'); save(i, 'wheat-tall', 1080, 82); save(i, 'wheat-tall-s', 720, 80)
 for p in sorted(glob.glob(IN + '/frames/*.png')):
-    n = os.path.basename(p)[1:3]; i = cutout(p); save(calm(i, 1000), 'turn/' + n, 1000, 70, 100); save(calm(i, 760), 'turn-s/' + n, 760, 56, 100)
+    n = os.path.basename(p)[1:3]; i = cutout(p); save(calm(i, 1000), 'turn/' + n, 1000, 80, 100); save(calm(i, 760), 'turn-s/' + n, 760, 60, 100)

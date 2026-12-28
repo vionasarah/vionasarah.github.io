@@ -17,7 +17,7 @@ Frames load coarse to fine after the page, stay compressed in memory, and only 8
 | Hero still | `img/hero.webp`, `hero-s.webp` | 1800x1395 and 900 wide, transparent, shadow included |
 | Hero turntable | `img/turn/00..47.webp`, `img/turn-s/` | 1000 and 760 wide, same camera as the still; frame 00 is the front |
 | Flavors | `img/<flavour>.webp`, `<flavour>-s.webp` | 1100 and 640 wide, same camera |
-| Origin | `img/wheat.webp`, `wheat-s.webp` | sky must fade to the page ivory at the top |
+| Origin | `img/wheat.webp`, `wheat-s.webp`; phones use their own shot, `wheat-tall.webp`, `wheat-tall-s.webp` | 2000x1250 and 1080x1920; sky must fade to the page ivory at the top |
 
 To render again: `pip install bpy numpy pillow`, run the two scripts in `source/` (usage is at the top of each), then `source/post.py`.
 `donut.py --glb` exports the same model for real-time use.

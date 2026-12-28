@@ -4,15 +4,17 @@ const $ = s => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 // ---- hero donut
-const hint = $('#hint'), phone = innerWidth * Math.min(devicePixelRatio, 2) < 1100;
+const hint = $('#hint'), net = navigator.connection;
+// Every screen gets the full-quality frames. The lighter set is only for slow connections.
+const slow = /2g|3g/.test(net?.effectiveType || ''), phone = Math.min(innerWidth, innerHeight) < 700;
 export const donut = new Turntable($('#plate'), {
   frames: 48, keep: phone ? 8 : 12,
-  src: i => `img/turn${phone ? '-s' : ''}/${String(i).padStart(2, '0')}.webp`,
+  src: i => `img/turn${slow ? '-s' : ''}/${String(i).padStart(2, '0')}.webp`,
   onReady: () => { hint.hidden = false },
   onTurn: () => hint.classList.add('gone'),
 });
 // Frames wait until the page itself has loaded. On data saver or a slow line they wait for the first touch.
-const net = navigator.connection, frugal = net?.saveData || /2g/.test(net?.effectiveType || '');
+const frugal = net?.saveData || /2g/.test(net?.effectiveType || '');
 const start = () => { if (!frugal) (window.requestIdleCallback || setTimeout)(() => donut.load()) };
 document.readyState === 'complete' ? start() : addEventListener('load', start, { once: true });
 

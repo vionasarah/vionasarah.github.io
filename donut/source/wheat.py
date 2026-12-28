@@ -1,6 +1,7 @@
 """Wheat field at first light, modelled and path-traced with Blender's Python module.
 
-  python wheat.py --out wheat.png --size 1920 1200 --spp 64
+  python wheat.py --out wheat.png --size 2000 1250 --spp 28
+  python wheat.py --out wheat-tall.png --size 1080 1920 --spp 28 --portrait
 
 One unit is 10 cm. The camera sits at ear height, with one ear in focus.
 """
@@ -10,7 +11,8 @@ import bpy
 from mathutils import Matrix, Vector
 
 A = argparse.ArgumentParser(); A.add_argument('--out', required=True); A.add_argument('--size', type=int, nargs=2, default=[640, 400])
-A.add_argument('--spp', type=int, default=32); A.add_argument('--count', type=int, default=9000); o = A.parse_args()
+A.add_argument('--spp', type=int, default=32); A.add_argument('--count', type=int, default=9000)
+A.add_argument('--portrait', action='store_true', help='the phone composition: one tall ear, centred, with room for words below'); o = A.parse_args()
 TAU = math.tau
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene
 
@@ -108,6 +110,9 @@ sun(math.radians(40), math.radians(150), .55, (1, .86, .7), 40)       # sky fill
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co; co.location = CAM
 co.rotation_euler = (Vector((0, 0, 8.16)) - CAM).to_track_quat('-Z', 'Y').to_euler(); cam.lens = 62; cam.clip_end = 5000
 cam.dof.use_dof = True; cam.dof.focus_distance = 7.25; cam.dof.aperture_fstop = .26
+if o.portrait:
+    # closer and lower, so the whole ear and its awns stand against the sky
+    co.location = (.74, -6.6, 8.0); co.rotation_euler = (Vector((1.0, 0, 7.92)) - co.location).to_track_quat('-Z', 'Y').to_euler(); cam.lens = 68; cam.dof.focus_distance = 6.65
 S.render.engine = 'CYCLES'; c = S.cycles; c.device = 'CPU'; c.samples = o.spp; c.use_denoising = True; c.adaptive_threshold = .04; c.max_bounces = 6; c.sample_clamp_indirect = 5; c.sample_clamp_direct = 12; c.caustics_reflective = c.caustics_refractive = False
 S.render.resolution_x, S.render.resolution_y = o.size; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = .6
 S.render.filepath = os.path.abspath(o.out); bpy.ops.render.render(write_still=True)
