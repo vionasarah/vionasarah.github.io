@@ -3,11 +3,12 @@ export const FIN = [
   { id: 'drip', name: 'Strawberry', kind: 'glaze' }, { id: 'chocolate', name: 'Chocolate', kind: 'glaze' }, { id: 'matcha', name: 'Matcha', kind: 'glaze' }, { id: 'vanilla', name: 'Vanilla', kind: 'glaze' },
   { id: 'pistachio', name: 'Pistachio', kind: 'top' }, { id: 'almond', name: 'Almond', kind: 'top' }];
 const WHERE = ['top right', 'bottom right', 'bottom left', 'top left'], $ = s => document.querySelector(s);
-const wedge = i => { const a = i * 90; return `conic-gradient(from ${a - .6}deg at 50% 50%,transparent 0,#000 1.2deg,#000 90deg,transparent 91.2deg)` };
+const wedge = i => { const a = i * 90; return `conic-gradient(from ${a}deg at 50% 50%,#000 0,#000 90deg,transparent 90deg)` };
 const img = (src, alt = '') => { const e = new Image(); e.src = src; e.alt = alt; e.draggable = false; return e };
 
 export function pie(plan) {
   const p = document.createElement('div'); p.className = 'pie';
+  p.append(img('img/plain-drip.webp'));      // lies under the four quarters, so no gap shows between them
   plan.forEach((q, i) => { const d = document.createElement('div'); d.className = 'q'; d.style.maskImage = d.style.webkitMaskImage = wedge(i); d.append(img(`img/plain-${q.glaze}.webp`)); if (q.top) d.append(img(`img/top-${q.top}.webp`)); p.append(d) });
   return p;
 }
