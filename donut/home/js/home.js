@@ -20,16 +20,16 @@ const spot = (b, fx, fy) => ({ x: b.x + b.w * fx, y: b.y + b.h * fy });
 function layout() {
   V = innerHeight; const W = document.documentElement.clientWidth, tall = matchMedia('(max-width:820px)').matches;
   const sc = box(el.scene), iw = tall ? 1080 : 2000, ih = tall ? 1920 : 1250, k = Math.max(sc.w / iw, sc.h / ih), f = box(say.field);
-  const ex = tall ? { x: .5, y: .5, base: .60, top: .12 } : { x: .5, y: .5, base: .68, top: .02 };
-  if (window.EAR) Object.assign(ex, window.EAR[+tall]);
+  const ex = tall ? { x: .47, base: .543, len: .60, sky: 300 / 1600 } : { x: .722, base: .667, len: .82, sky: 300 / 1125 };   // where the ear stands in its picture
   const e = { w: iw * k, h: ih * k }; e.x = sc.x + (sc.w - e.w) / 2; e.y = sc.y + (sc.h - e.h) / 2;
-  const up = 300 * k; Object.assign(el.ear.style, { left: e.x + 'px', top: e.y - up - f.y + 'px', width: e.w + 'px', height: e.h + up + 'px' });
-  const H = e.h + up, base = (up + ex.base * e.h) / H, mid = (up + (ex.base - .22) * e.h) / H; el.ear.style.setProperty('--cut', base * 100 + '%');
+  const up = ex.sky * e.h; Object.assign(el.ear.style, { left: e.x + 'px', top: e.y - up - f.y + 'px', width: e.w + 'px', height: e.h + up + 'px' });
+  const H = e.h + up, base = (up + ex.base * e.h) / H, mid = (up + (ex.base - ex.len * .45) * e.h) / H; el.ear.style.setProperty('--cut', base * 100 + '%');
+  const foot = (f.y + f.h - (e.y - up)) / H * 100, melt = `linear-gradient(#000 ${foot - .30 * V / H * 100}%,transparent ${foot - .04 * V / H * 100}%)`; Object.assign(el.ear.querySelector('.stalk').style, { maskImage: melt, webkitMaskImage: melt });
   el.head.style.clipPath = `inset(0 0 ${100 - base * 100}% 0)`; el.ear.querySelector('.stalk').style.clipPath = `inset(${base * 100}% 0 0 0)`; el.head.style.transformOrigin = `${ex.x * 100}% ${mid * 100}%`;
-  Object.assign(el.earGrab.style, { left: ex.x * 100 - (tall ? 16 : 6) + '%', width: (tall ? 32 : 12) + '%', top: (mid - .2) * 100 + '%', height: (base - mid + .24) * 100 + '%' });
+  Object.assign(el.earGrab.style, { left: ex.x * 100 - (tall ? 16 : 6) + '%', width: (tall ? 32 : 12) + '%', top: (mid - .12) * 100 + '%', height: (base - mid + .16) * 100 + '%' });
   const mill = box(el.millbox), bowl = box(el.bowl), slab = box(el.slab), pan = box(el.pan), glaze = box(el.glaze), stage = box(el.stage);
-  Object.assign(el.wheelGrab.style, { left: '54%', top: '35%', width: '46%', height: '40%' }); Object.assign(el.cutGrab.style, { left: '26%', top: '4%', width: '48%', height: '62%' }); Object.assign(el.panGrab.style, { left: '26%', top: '24%', width: '48%', height: '46%' });
-  G = { W, tall, f, ear: { x: e.x + ex.x * e.w, y: e.y - up + mid * H, len: .5 * e.h }, mouth: spot(mill, .43, .13), chute: spot(mill, .43, .945), hub: spot(mill, .7147, .44), mill, bowl, mound: spot(bowl, .472, .43), slab, cut: spot(slab, .5, .505), pan, oil: spot(pan, .5, .462), glaze, plate: spot(glaze, .5, .5), stage, mid: spot(stage, .5, .5), dough: box(say.dough) };
+  Object.assign(el.wheelGrab.style, { left: '50%', top: '37%', width: '48%', height: '40%' }); Object.assign(el.cutGrab.style, { left: '26%', top: '4%', width: '48%', height: '62%' }); Object.assign(el.panGrab.style, { left: '26%', top: '24%', width: '48%', height: '46%' });
+  G = { W, tall, f, ear: { x: e.x + ex.x * e.w, y: e.y - up + mid * H, len: ex.len * e.h }, mouth: spot(mill, .43, .13), chute: spot(mill, .43, .945), hub: spot(mill, .7404, .5704), mill, bowl, mound: spot(bowl, .472, .43), slab, cut: spot(slab, .5, .505), pan, oil: spot(pan, .5, .462), glaze, plate: spot(glaze, .5, .5), stage, mid: spot(stage, .5, .5), dough: box(say.dough) };
   /* The timetable, in scroll pixels: "when this point stands at that height of the screen". */
   const at = (p, h) => p.y - h * V; let last = -1e9; const run = (...n) => n.map(x => last = Math.max(last + 40, x));
   const [e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, p1, g1, p2, m0, m1] = run(f.y + .12 * V, at(G.mouth, .4), at(G.mound, .72), at(G.mound, .62), at(G.mound, .5), at(G.mound, .42), at(G.mound, .37), at(G.cut, .74), at(G.cut, .64), at(G.cut, .5), at(G.cut, .46), at(G.oil, .56), at(G.oil, .5), at(G.oil, .4), at(G.oil, .34), at(G.plate, .62), at(G.plate, .56), at(G.plate, .42), at(G.plate, .38), at(G.plate, .34), at(G.mid, .52));
@@ -97,7 +97,7 @@ function wheelTo(a) {
   const n = 10, step = Math.PI / 3, i = Math.floor((((a % step) + step) % step) / step * n) % n; if (i === shown || !strip.naturalWidth) return; shown = i;
   const x = el.wheel.getContext('2d'), z = strip.naturalHeight; x.clearRect(0, 0, 1000, 1200); x.drawImage(strip, i * z, 0, z, z, WHEEL.x, WHEEL.y, WHEEL.s, WHEEL.s);
 }
-const WHEEL = { x: 480, y: 293, s: 470 };
+const WHEEL = { x: 503, y: 446, s: 473 };
 
 /* ---- flour: grains fall from the chute to the bowl ---- */
 const pen = el.flour.getContext('2d'), grains = Array.from({ length: 420 }, () => ({ t: Math.random(), v: .7 + Math.random() * .6, r: (Math.random() + Math.random() - 1), z: .5 + Math.random() ** 3 * 2.6 })); let clock = 0, falling = false;

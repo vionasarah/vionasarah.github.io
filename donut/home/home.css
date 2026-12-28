@@ -1,6 +1,6 @@
 @font-face{font-family:Imbue;src:url(../fonts/imbue.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Hanken;src:url(../fonts/hanken.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{--choc:#2a130a;--cream:#fff4e2;--brass:#9a6a1f;--edge:clamp(22px,5.6vw,104px);--settle:cubic-bezier(.16,.8,.24,1);--seam:16svh}
+:root{--choc:#2a130a;--cream:#fff4e2;--brass:#9a6a1f;--edge:clamp(22px,5.6vw,104px);--settle:cubic-bezier(.16,.8,.24,1);--seam:26svh}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:#f6e3c8;-webkit-text-size-adjust:100%;overflow-x:clip}
 body{margin:0;color:var(--choc);font:400 clamp(18px,1.32vw,21px)/1.55 Hanken,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -20,10 +20,10 @@ img,canvas{display:block}a{color:inherit}button{font:inherit;color:inherit;backg
 /* Layers: 0 painted walls, 1 things that travel behind, 2 tools, 3 things that travel in front, 4 words */
 main{position:relative;isolation:isolate;overflow:clip}
 section{position:relative;padding:0 var(--edge);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;scroll-margin-top:0}
-.bg{position:absolute;inset:calc(var(--seam)*-1) 0 0;z-index:0;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 calc(var(--seam)*1.6));mask:linear-gradient(transparent,#000 calc(var(--seam)*1.6))}
+.bg{position:absolute;inset:calc(var(--seam)*-1) 0 0;z-index:0;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 var(--seam));mask:linear-gradient(transparent,#000 var(--seam))}
 .hero .bg{inset:0;-webkit-mask:none;mask:none}
-.light{position:absolute;inset:-6% -8%;background-size:cover;background-position:center;mix-blend-mode:multiply}
-.l1{background-image:url(img/light1.webp)}.l2{background-image:url(img/light2.webp)}.l3{background-image:url(img/light3.webp)}
+.light{position:absolute;inset:-6% -8%;background-size:cover;background-position:center;mix-blend-mode:multiply;opacity:.55}
+.l1{background-image:url(img/light1.webp)}.l2{background-image:url(img/light2.webp);opacity:.38}.l3{background-image:url(img/light3.webp)}
 .hero .bg{background:radial-gradient(70% 62% at 70% 44%,#fff6dc 0,#fff6dc00 100%),linear-gradient(#a9d6dd 0,#cfe3da 46%,#fbe3c0 100%)}
 .mill .bg{background:radial-gradient(85% 70% at 28% 36%,#e9f0e6 0,#b9d0cb 46%,#7ea5a6 100%)}
 .dough .bg{background:radial-gradient(90% 60% at 62% 58%,#fff1c0 0,#f9d880 48%,#eba94f 100%)}
@@ -47,7 +47,6 @@ section{position:relative;padding:0 var(--edge);display:grid;grid-template-colum
 /* 2 field */
 .field{height:118svh}.scene picture,.scene img,.ear picture,.ear img{position:absolute;inset:0;width:100%;height:100%}
 .scene img{object-fit:cover}
-.scene{-webkit-mask:linear-gradient(transparent,#000 calc(var(--seam)*2.4));mask:linear-gradient(transparent,#000 calc(var(--seam)*2.4))}
 .ear{position:absolute;z-index:1;pointer-events:none}#head{will-change:transform}
 .field .words{grid-column:1/7;padding-top:32svh}
 .grab{position:absolute;z-index:3;pointer-events:auto;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}.grab:active{cursor:grabbing}
@@ -98,14 +97,14 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 30px;a
 
 @media(max-width:1180px) and (min-width:821px){.fin{flex-direction:column;gap:6px;text-align:center;font-size:15px}.fin i{width:54px;height:54px}}
 @media(max-width:820px){
-  :root{--seam:12svh}
+  :root{--seam:18svh}
   .top nav a:not(:last-child){display:none}
-  section>*{grid-column:1/-1!important;grid-row:auto!important}
+  main section>:not(.bg,.ear,.star,.drop,.ball){grid-column:1/-1;grid-row:auto}
   .hero{align-items:end;min-height:max(100svh,660px)}.hero .words{padding:0 0 5svh}h1{font-size:clamp(68px,21.5vw,120px)}
-  .star{width:min(128vw,72svh);right:auto;left:50%;margin-left:calc(min(128vw,72svh)*-.5);top:2svh}
+  .star{width:min(128vw,66svh);right:auto;left:50%;margin-left:calc(min(128vw,66svh)*-.5);top:1svh}
   .hero .go{gap:6px 26px}
-  .field{height:122svh}.field .words{padding-top:12svh}
-  .mill{padding-top:7svh}.mill .words,.dough .words,.fry .words{order:-1}.millbox{width:min(104%,62svh)}
+  .field{height:128svh}.field .words{padding-top:80svh}
+  .mill{padding-top:7svh}.mill .words,.dough .bowl,.fry .pan{order:-1}.dough,.fry{row-gap:4svh}.millbox{width:min(104%,62svh)}
   .bowl{width:88%}.slab{width:112%;margin:0 -6%}.pan{width:112%;margin:0 -6%}.glaze{width:104%;margin-top:22svh}
   .fry .aside{order:3}.fry .glaze{order:4}
   .drop{width:22vw}.milk{width:17vw}.ball{width:52vw}
