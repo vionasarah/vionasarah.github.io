@@ -15,11 +15,12 @@ const show = (e, o) => { e.style.opacity = o; e.style.visibility = o <= 0 ? 'hid
 const did = { pull: 0, cut: 0, flip: 0 }, drag = { x: 0, y: 0 }; let turn = 0, speed = 0;
 
 /* ---- layout: where everything rests, in page coordinates ---- */
-let V, G, T;
+let V, R, off, G, T;      // V: a screen as the layout counts it (--u); R: the real one; off: how far V sits below its top
 const box = e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, w: r.width, h: r.height } };
 const spot = (b, fx, fy) => ({ x: b.x + b.w * fx, y: b.y + b.h * fy });
+const unit = document.body.appendChild(Object.assign(document.createElement('i'), { style: 'position:absolute;visibility:hidden;width:0;height:calc(100*var(--u))' }));
 function layout() {
-  V = innerHeight; const W = document.documentElement.clientWidth, tall = matchMedia('(max-width:820px),(max-aspect-ratio:1/1)').matches;
+  R = innerHeight; V = parseFloat(getComputedStyle(unit).height) || R; off = (R - V) / 2; const W = document.documentElement.clientWidth, tall = matchMedia('(max-width:820px)').matches;
   const sc = box(el.scene), iw = tall ? 1080 : 2000, ih = tall ? 1920 : 1250, k = Math.max(sc.w / iw, sc.h / ih), f = box(say.field);
   const ex = tall ? { x: .47, base: .556, len: .60, sky: 300 / 1600 } : { x: .722, base: .677, len: .82, sky: 300 / 1125 };   // where the ear stands in its picture
   const e = { w: iw * k, h: ih * k }; e.x = sc.x + (sc.w - e.w) / 2; e.y = sc.y + (sc.h - e.h) / 2;
@@ -32,8 +33,8 @@ function layout() {
   Object.assign(el.wheelGrab.style, { left: '50%', top: '37%', width: '48%', height: '40%' }); Object.assign(el.cutGrab.style, { left: '26%', top: '4%', width: '48%', height: '62%' }); Object.assign(el.panGrab.style, { left: '26%', top: '24%', width: '48%', height: '46%' });
   G = { W, tall, f, ear: { x: e.x + ex.x * e.w, y: e.y - up + mid * H, len: ex.len * e.h }, mouth: spot(mill, .43, .13), chute: spot(mill, .43, .945), hub: spot(mill, .7404, .5704), mill, bowl, mound: spot(bowl, .472, .43), slab, cut: spot(slab, .5, .505), pan, oil: spot(pan, .5, .462), glaze, plate: spot(glaze, .5, .5), stage, mid: spot(stage, .5, .5), dough: box(say.dough) };
   /* The timetable, in scroll pixels: "when this point stands at that height of the screen". */
-  const at = (p, h) => p.y - h * V; let last = -1e9; const run = (...n) => n.map(x => last = Math.round(Math.max(last + 40, x)));
-  const [e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, m0, m1] = run(f.y + .12 * V, at(G.mouth, .4), at(G.mound, .72), at(G.mound, .62), at(G.mound, .44), at(G.mound, .37), at(G.mound, .33), at(G.cut, .74), at(G.cut, .64), at(G.cut, .5), at(G.cut, .46), at(G.oil, .56), at(G.oil, .5), at(G.oil, .4), at(G.oil, .34), at(G.plate, .62), at(G.plate, .36), at(G.mid, .52));
+  const at = (p, h) => p.y - off - h * V; let last = -1e9; const run = (...n) => n.map(x => last = Math.round(Math.max(last + 40, x)));
+  const [e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, m0, m1] = run(f.y + .12 * V - off, at(G.mouth, .4), at(G.mound, .72), at(G.mound, .62), at(G.mound, .44), at(G.mound, .37), at(G.mound, .33), at(G.cut, .74), at(G.cut, .64), at(G.cut, .5), at(G.cut, .46), at(G.oil, .56), at(G.oil, .5), at(G.oil, .4), at(G.oil, .34), at(G.plate, .62), at(G.plate, .36), at(G.mid, .52));
   T = { e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, m0, m1 };
   const c = el.flour, top = G.chute.y - 10, h = Math.max(60, G.mound.y - top + 30); G.fx = Math.min(G.chute.x, G.mound.x) - 130; G.fw = Math.abs(G.chute.x - G.mound.x) + 260; G.ft = top; G.fh = h;
   Object.assign(c.style, { left: G.fx + 'px', top: top + 'px', width: G.fw + 'px', height: h + 'px' }); c.width = G.fw; c.height = h;
@@ -52,11 +53,11 @@ function draw() {
   const a = seg(s, t.e0, t.e1), p = Math.max(did.pull, clamp(a * 8)), loose = 1 - clamp(a * 3), q = carry(G.ear, G.mouth, a);
   const k = mixv(1, .62 * G.mill.w / G.ear.len, ease(clamp(a * 1.25))), turnE = ease(clamp((a - .12) / .7)) * 168;
   set(el.head, `translate3d(${q.x - G.ear.x + drag.x * loose}px,${q.y - G.ear.y + (drag.y - did.pull * 26) * loose}px,0) rotate(${turnE + drag.x * .06 * loose}deg) scale(${k})`, 1 - seg(a, .9, 1));
-  if (a === 0 && s < G.f.y - V * .9) did.pull = 0;
+  if (a === 0 && s < Math.max(24, G.f.y - off - V * .9)) did.pull = 0;
 
   // the wheel turns with the page and with the hand
-  wheelTo(turn + (s - G.mill.y) / V * 2.6);
-  const g = seg(s, Math.max(t.e1 - .05 * V, G.chute.y - V * .98), t.f1); flourOn = a > .88 ? g : 0; stir();
+  wheelTo(turn + (s + off - G.mill.y) / V * 2.6);
+  const g = seg(s, Math.max(t.e1 - .05 * V, G.chute.y - off - V * .98), t.f1); flourOn = a > .88 ? g : 0; stir();
 
   // the bowl
   const wide = G.tall ? Math.min(170, .22 * G.W) : Math.min(170, .12 * G.W);
@@ -111,7 +112,7 @@ const pen = el.flour.getContext('2d'), grains = Array.from({ length: 420 }, () =
 function stir() { if (!falling && flourOn > 0) { falling = true; clock = performance.now(); requestAnimationFrame(fall) } else if (flourOn <= 0 && !falling) pen.clearRect(0, 0, G.fw, G.fh) }
 function fall(now) {
   const dt = Math.min(.05, (now - clock) / 1000); clock = now; speed *= Math.exp(-dt * 2.5); pen.clearRect(0, 0, G.fw, G.fh);
-  const y0 = scrollY - G.ft, seen = flourOn > 0 && y0 < G.fh && y0 + V > 0; if (!seen) { falling = false; return }
+  const y0 = scrollY - G.ft, seen = flourOn > 0 && y0 < G.fh && y0 + R > 0; if (!seen) { falling = false; return }
   const end = scrollY > T.d1 ? 0 : flourOn, x = t => mixv(G.chute.x, G.mound.x, t * t * (3 - 2 * t)) - G.fx, Y = t => 10 + (G.fh - 40) * t, thick = 1 + Math.min(1.6, Math.abs(speed) * .5), w = G.mill.w * .030 * thick, n = 40;
   if (end > 0) {
     for (const [m, al] of [[1.9, .06], [1.55, .08], [1.25, .12], [.95, .22], [.6, .5]]) { pen.beginPath(); for (let i = 0; i <= n; i++) { const t = i / n * end; pen.lineTo(x(t) - w * m * (1 + .5 * t) * (1 + .12 * Math.sin(t * 30 - now * .012)), Y(t)) } for (let i = n; i >= 0; i--) { const t = i / n * end; pen.lineTo(x(t) + w * m * (1 + .5 * t) * (1 + .12 * Math.sin(t * 26 - now * .013 + 2)), Y(t)) } pen.fillStyle = `rgba(255,251,240,${al})`; pen.fill() }

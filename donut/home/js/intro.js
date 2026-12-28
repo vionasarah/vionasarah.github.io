@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(
 const root = document.documentElement, FPS = 20, FRAMES = 113, CUT = 5.6, BITE = 6.8, END = 8.1;
 
 export function intro() {
-  const star = $('#star'), donut = $('#hDonut'), film = $('#hFilm'), full = $('#hFull'), bite = $('#hBite'), piece = $('#hPiece'), air = $('#hAir'), cap = new Image(), bits = new Image(), small = matchMedia('(max-width:820px),(max-aspect-ratio:1/1)').matches;
+  const star = $('#star'), donut = $('#hDonut'), film = $('#hFilm'), full = $('#hFull'), bite = $('#hBite'), piece = $('#hPiece'), air = $('#hAir'), cap = new Image(), bits = new Image(), small = matchMedia('(max-width:820px)').matches;
   const pen = air.getContext('2d'), roll = film.getContext('2d'), see = (e, o) => { e.style.opacity = o; e.style.visibility = o > 0 ? 'visible' : 'hidden' }, on = (c, y) => { if (root.classList.contains(c) !== y) root.classList.toggle(c, y) };
   cap.src = 'img/cap.webp'; bits.src = 'img/bits.webp';
   const drips = dripping($('#hDrips'), $('#hBehind'), cap), play = root.classList.contains('play'); let motes = [], burst = !play, last = 0, t = play ? 0 : END, over = !play, raf = 0, waited = 0;
@@ -29,7 +29,7 @@ export function intro() {
     see(piece, b >= 0 && away < 1 ? 1 - ease(seg(away, .45, 1)) : 0); piece.style.transform = `translate3d(${away * away * 46 + away * 5}%,${-away * 16 + away * away * 6}%,0) rotate(${away * 26}deg)`;
     const float = seg(t, END, END + 2.5), sink = Math.exp(-t * 3.2) * Math.sin(t * 9) * .7;      // it gives a little under the first cream
     donut.style.transform = `translate3d(${tug * 1.5}%,${sink - tug * .9 + Math.sin(t * .9) * .8 * float}%,0) rotate(${tug * 2.4 + Math.sin(t * .62) * .8 * float}deg)`;
-    on('one', t > 3.1); on('two', t > 3.55); on('rest', t > 4.1); on('guide', t > 7.6);
+    on('one', t > .7); on('two', t > 1.3); on('rest', t > 2.3); on('guide', t > 7.6);
   }
   function fit() { const r = star.offsetWidth, d = Math.min(2, devicePixelRatio || 1), px = Math.round(r * Math.min(d, small ? 2 : 1.5)); drips.size(px); air.width = Math.round(r * d); air.height = Math.round(air.width * 1.5); film.width = small ? 640 : 800; film.height = film.width * 1.375; shown = -1; drips.paint() }
   function tick(now) {
