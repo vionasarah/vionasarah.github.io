@@ -32,7 +32,7 @@ def mat(name, col, rough, metal=0., coat=0., sss=0., trans=0., ior=1.5, bump=(),
     if prev: L.new(prev, I['Normal'])
     return m
 brass = mat('brass', (.80, .50, .17), .24, 1, bump=[(5, .010)], vary=(3, .82, 1.1)); steel = mat('steel', (.62, .60, .57), .26, 1, bump=[(9, .006, (1, 30, 30))])
-enamel = mat('enamel', (.030, .075, .056), .30, coat=.8, bump=[(3, .010)], vary=(2, .85, 1.2)); wood = mat('wood', (.36, .165, .062), .45, coat=.15, bump=[(4, .02, (1.2, 14, 14))], vary=(3, .55, 1.35, (1, 11, 11)))
+enamel = mat('enamel', (.030, .075, .056), .30, coat=.8, bump=[(2.2, .004)], vary=(2, .88, 1.14)); wood = mat('wood', (.36, .165, .062), .45, coat=.15, bump=[(4, .02, (1.2, 14, 14))], vary=(3, .55, 1.35, (1, 11, 11)))
 dark = mat('dark', (.012, .010, .008), .8); clay = mat('ceramic', (.80, .72, .60), .22, coat=.6, vary=(38, .93, 1.05), bump=[(2, .02)])
 flour = mat('flour', (.88, .82, .71), .95, sss=.3, bump=[(5, .05), (30, .02), (130, .006)]); dough = mat('dough', (.74, .47, .19), .50, sss=.25, coat=.10, bump=[(4, .035), (22, .008)], vary=(4, .92, 1.06))
 copper = mat('copper', (.80, .32, .16), .22, 1, bump=[(8, .008)], vary=(4, .75, 1.12))
@@ -67,6 +67,11 @@ def relief(f, R, mt, loc=(0, 0, 0), n=520):                  # a round height fi
     return add(mesh(V, np.stack([i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n], -1).reshape(-1, 4)), mt, loc)
 def wob(seed, n=9, k=5):
     g = np.random.default_rng(seed); a, b, p = g.uniform(-k, k, n), g.uniform(-k, k, n), g.uniform(0, TAU, n); return lambda x, y: sum(np.cos(a[i] * x + b[i] * y + p[i]) for i in range(n)) / n ** .5
+def kernels(P, seed=1, size=.052):      # wheat grains lying every way
+    g = np.random.default_rng(seed); u, v = np.meshgrid(np.arange(14) / 14 * TAU, np.linspace(0, math.pi, 10), indexing='ij'); E = np.stack([np.cos(u) * np.sin(v) * .46, np.sin(u) * np.sin(v) * .46, np.cos(v)], -1); E[..., 1] += .30 * np.exp(-(E[..., 0] / .13) ** 2) * (E[..., 1] < 0) * np.sin(v); E = E.reshape(-1, 3)
+    i, j = np.arange(14)[:, None], np.arange(9)[None]; F = np.stack([i * 10 + j, i * 10 + j + 1, (i + 1) % 14 * 10 + j + 1, (i + 1) % 14 * 10 + j], -1).reshape(-1, 4); V, Q = [], []
+    for k, q in enumerate(P): R = np.array(Matrix.Rotation(g.uniform(0, TAU), 3, 'Z') @ Matrix.Rotation(g.uniform(.6, 2.4), 3, 'X') @ Matrix.Rotation(g.uniform(0, TAU), 3, 'Z')); V.append(E @ R.T * size * g.uniform(.85, 1.15) + q); Q.append(F + k * len(E))
+    return add(mesh(np.concatenate(V), np.concatenate(Q)), mat('grain', (.50, .235, .055), .40, coat=.25, sss=.1, vary=(9, .7, 1.3)))
 puff = lambda u, v: .05 * np.cos(2 * u + 1) * .4 + .03 * np.cos(3 * u + v) + .02 * np.cos(5 * u - 2 * v)
 
 floor = None; size, elev, dist, lens, aim = (900, 900), 0, 14, 90, (0, 0, 0)
@@ -75,14 +80,26 @@ if W in ('mill', 'wheel'):
     if W == 'mill':
         # body with a window onto the rollers
         for x in (-.86, .86): box(.42, 1.3, 1.9, enamel, (x, 0, -.12), .07)
-        box(1.5, 1.3, .44, enamel, (0, 0, .61), .06); box(1.5, 1.3, .36, enamel, (0, 0, -.89), .06); box(1.4, .1, 1.3, dark, (0, .5, -.1), 0); box(2.34, 1.42, .10, brass, (0, 0, .87), .03); box(2.34, 1.42, .10, brass, (0, 0, -1.10), .03)
+        box(1.5, 1.3, .44, enamel, (0, 0, .61), .06); box(1.5, 1.3, .36, enamel, (0, 0, -.89), .06); box(1.4, .1, 1.3, mat('inside', (.10, .062, .036), .7), (0, .5, -.1), 0); box(2.34, 1.42, .10, brass, (0, 0, .87), .03); box(2.34, 1.42, .10, brass, (0, 0, -1.10), .03)
         for x in (-.33, .33):
             lathe([(0, -.6), (.315, -.6), (.315, .6), (0, .6)], steel, (x, 0, -.12), (math.pi / 2, 'X'))
             lathe([(0, 0), (.09, 0), (.09, .06), (0, .06)], brass, (x, -.6, -.12), (math.pi / 2, 'X'))
         lathe([(.20, 0), (.24, .06), (.40, .10), (1.02, .92), (1.10, .95), (1.10, 1.0), (1.0, 1.0), (.36, .14)], brass, (0, 0, .92), k=(1, .72, 1))
         lathe([(.16, -.62), (.30, -.10), (.42, 0), (.38, 0), (.27, -.10), (.13, -.60)], brass, (0, 0, -1.15), k=(1, .7, 1))
         lathe([(0, 0), (.15, 0), (.15, .4), (0, .4)], brass, (hub[0], -.45, hub[2]), (math.pi / 2, 'X'))
-        for x, z in [(-1.0, .6), (-1.0, -.85), (-.72, .6), (-.72, -.85)]: lathe([(0, .05), (.03, .045), (.045, 0)], brass, (x, -.655, z), (math.pi / 2, 'X'), 32, smooth=0)
+        for x in (-.33, .33):
+            torus(.225, .012, brass, (x, -.602, -.12), (math.pi / 2, 'X'))
+            for k in range(6): lathe([(0, .03), (.018, .026), (.024, 0)], brass, (x + .165 * math.cos(k * TAU / 6 + .3), -.6, -.12 + .165 * math.sin(k * TAU / 6 + .3)), (math.pi / 2, 'X'), 24, smooth=0)
+        for x in (-.665, .665): box(.05, .05, 1.15, brass, (x, -.655, -.16), .014)      # a brass frame round the window
+        for z in (.40, -.72): box(1.38, .05, .05, brass, (0, -.655, z), .014)
+        g = np.random.default_rng(4); a, q = g.uniform(0, TAU, 1500), np.sqrt(g.uniform(0, 1, 1500)); kernels(np.stack([q * np.cos(a) * .99, q * np.sin(a) * .70, 1.86 + .20 * (1 - q ** 2) + g.uniform(-.02, .02, 1500)], -1))
+        m = 70; z = g.uniform(.02, .42, m); kernels(np.stack([g.normal(size=m) * (.03 + .16 * np.clip(z, 0, 1)), g.uniform(-.55, .1, m), z], -1), 2, .046)
+        lathe([(0, 0), (.62, 0), (.64, .012), (.62, .026), (0, .026)], brass, (0, -.648, .61), (math.pi / 2, 'X'), k=(1, .23, 1))      # maker's plate
+        t = bpy.data.curves.new('name', 'FONT'); t.body = 'HALM'; t.align_x = t.align_y = 'CENTER'; t.size = .25; t.extrude = .008; t.offset = .0055; t.space_character = 1.3
+        try: t.font = bpy.data.fonts.load(os.environ.get('PLATE') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../fonts/imbue.woff2'))
+        except Exception as e: print('plate font', e)
+        t.materials.append(mat('ink', (.03, .05, .035), .5)); tx = bpy.data.objects.new('name', t); S.collection.objects.link(tx); tx.location = (0, -.682, .605); tx.rotation_euler.x = math.pi / 2
+        for x, z in [(sx * x, z) for sx in (-1, 1) for x in (1.0, .72) for z in (.6, -.85)] + [(1.0, .25), (-1.0, .25), (-1.0, -.5)]: lathe([(0, .05), (.03, .045), (.045, 0)], brass, (x, -.655, z), (math.pi / 2, 'X'), 32, smooth=0)
     else:
         size = (1000, 1200); spin = bpy.data.objects.new('spin', None); S.collection.objects.link(spin); spin.location = hub
         torus(.70, .052, brass, hub, (math.pi / 2, 'X')); lathe([(0, 0), (.15, 0), (.17, .05), (.13, .13), (.06, .15), (0, .15)], brass, (hub[0], hub[1] + .05, hub[2]), (math.pi / 2, 'X'), 64)
@@ -90,9 +107,9 @@ if W in ('mill', 'wheel'):
         for ob in list(S.collection.objects)[1:]: ob.parent = spin; ob.matrix_parent_inverse = Matrix.Translation(-Vector(hub))
 elif W in ('bowl', 'bowl-flour', 'bowl-dough'):
     size, elev, aim, lens, floor = (1100, 900), 24, (.12, 0, .44), 116, 0
-    lathe([(0, .02), (.44, .02), (.46, 0), (.52, 0), (.56, .08), (.98, .42), (1.25, .92), (1.30, 1.06), (1.26, 1.10), (1.21, 1.05), (1.12, .86), (.86, .42), (.40, .14), (0, .10)], clay)
+    lathe([(0, .02), (.44, .02), (.46, 0), (.52, 0), (.56, .08), (.98, .42), (1.25, .92), (1.30, 1.06), (1.26, 1.10), (1.21, 1.05), (1.12, .86), (.86, .42), (.40, .14), (0, .10)], clay); lathe([(.40, -.004), (.445, .016), (.462, -.004), (.525, -.004), (.545, .040), (.530, .044)], mat('raw', (.42, .22, .12), .85, bump=[(40, .004)]))
     if W == 'bowl-flour': w = wob(2); relief(lambda x, y, r, a: .72 + .46 * np.exp(-(r / .52) ** 1.6) + .018 * w(3 * x, 3 * y) - .1 * r, 1.075, flour)
-    if W == 'bowl-dough': w = wob(3); relief(lambda x, y, r, a: .52 + .80 * np.sqrt(np.clip(1 - (r / 1.03) ** 2, 0, 1)) + .022 * w(2 * x, 2 * y), 1.03, dough)
+    if W == 'bowl-dough': w = wob(3); relief(lambda x, y, r, a: .66 + .62 * np.sqrt(np.clip(1 - (r / 1.0) ** 2, 0, 1)) + .016 * w(2 * x, 2 * y), 1.0, dough)
 elif W in ('board', 'slab', 'slab-cut', 'cutter', 'ring'):
     size, elev, aim, lens, floor = (1300, 1000), 34, (0, 0, .16), 104, -.16
     if W in ('board', 'slab', 'slab-cut'):
@@ -104,8 +121,8 @@ elif W in ('board', 'slab', 'slab-cut', 'cutter', 'ring'):
         if W != 'board': relief(f, 1.62, dough, n=900)
         g = np.random.default_rng(8); V, Q = [], []
         import itertools
-        for i in range(1500):
-            a = g.uniform(0, TAU); r = 1.56 + abs(g.normal()) * .22; s = g.uniform(.004, .016); x, y = r * math.cos(a), r * math.sin(a) * .87; b = len(V); V += [(x - s, y - s, .002), (x + s, y - s, .002), (x + s, y + s, .002), (x - s, y + s, .002), (x, y, s)]; Q += [(b, b + 1, b + 4), (b + 1, b + 2, b + 4), (b + 2, b + 3, b + 4), (b + 3, b, b + 4)]
+        for i in range(16000):
+            a = g.uniform(0, TAU); r = 1.50 + abs(g.normal()) * (.17 + .06 * math.cos(2 * a + 2) + .05 * math.cos(5 * a)); r = min(r, 1.98 - .02 * g.random()); s = .0022 + .0045 * g.random() ** 3; x, y = r * math.cos(a), r * math.sin(a) * .87; b = len(V); V += [(x - s, y - s, .002), (x + s, y - s, .002), (x + s, y + s, .002), (x - s, y + s, .002), (x, y, s)]; Q += [(b, b + 1, b + 4), (b + 1, b + 2, b + 4), (b + 2, b + 3, b + 4), (b + 3, b, b + 4)]
         m = bpy.data.meshes.new('dust'); m.from_pydata(V, [], Q); add(m, flour)
     if W == 'cutter':
         floor = None; lathe([(.86, 0), (.86, .56), (.885, .58), (.885, .55), (.872, .53), (.872, 0)], brass, n=240); lathe([(.255, 0), (.255, .56), (.27, .56), (.27, 0)], brass)
@@ -117,15 +134,15 @@ elif W in ('pan', 'pan-raw', 'pan-gold'):
     size, elev, aim, lens, floor = (1300, 1050), 40, (0, 0, -.10), 96, -.62
     lathe([(0, -.6), (1.56, -.6), (1.66, -.52), (1.78, .30), (1.84, .33), (1.84, .37), (1.76, .37), (1.70, .28), (1.58, -.46), (0, -.52)], copper, n=240)
     for sx in (-1, 1): torus(.30, .055, brass, (sx * 1.98, 0, .18), (math.pi / 2 * .75, 'X'), (.8, 1, 1))
-    w = wob(12, 14, 9); hot = W != 'pan'; oil = mat('oil', (.86, .36, .035), .03, coat=1, trans=.7, ior=1.47, vary=(2, .8, 1.1))
-    relief(lambda x, y, r, a: .02 + (.010 if hot else .004) * w(1.6 * x, 1.6 * y), 1.69, oil)
+    w = wob(12, 14, 9); hot = W != 'pan'; oil = mat('oil', (.80, .34, .035), .04, coat=1, trans=.55, ior=1.47, vary=(2, .8, 1.1))
+    relief(lambda x, y, r, a: .02 + (.0035 if hot else .002) * w(.8 * x, .8 * y), 1.69, oil)
     if hot:
         gold = W == 'pan-gold'; skin = mat('skin', (.50, .195, .045), .5, sss=.2, coat=.15, bump=[(6, .03), (30, .01)], vary=(5, .65, 1.35)) if gold else dough
         torus(.62, .36 if gold else .33, skin, (0, 0, .13), k=(1, 1, .72), f=puff)
         if gold: torus(.62, .366, mat('line', (.80, .52, .22), .5, sss=.2), (0, 0, .10), k=(1.004, 1.004, .16), f=puff)
-        foam = mat('foam', (.96, .66, .26), .10, coat=1, sss=.3); b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=2, radius=1); iv = np.array([x.co[:] for x in b.verts]); it = np.array([[x.index for x in q.verts] for q in b.faces]); b.free(); g = np.random.default_rng(3); V, Q = [], []
-        for i in range(2600 if gold else 1500):
-            a = g.uniform(0, TAU); inner = g.random() < .22; r = (.25 - abs(g.normal()) * .05) if inner else (.98 if gold else .955) + abs(g.normal()) * (.10 + .05 * math.cos(3 * a)); s = g.uniform(.010, .034) * (1.3 if g.random() < .08 else 1)
+        foam = mat('foam', (.95, .60, .20), .08, coat=1, sss=.35); b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=2, radius=1); iv = np.array([x.co[:] for x in b.verts]); it = np.array([[x.index for x in q.verts] for q in b.faces]); b.free(); g = np.random.default_rng(3); V, Q = [], []
+        for i in range(6500 if gold else 4600):
+            a = g.uniform(0, TAU); inner = g.random() < .22; r = (.25 - abs(g.normal()) * .05) if inner else (.98 if gold else .955) + abs(g.normal()) * (.085 + .045 * math.cos(3 * a) + .03 * math.cos(7 * a + 1)); s = .006 + .024 * g.random() ** 2.6
             V.append(iv * s + (r * math.cos(a), r * math.sin(a), .03)); Q.append(it + i * len(iv))
         add(mesh(np.concatenate(V), np.concatenate(Q)), foam)
 elif W in ('ball', 'butter', 'egg'):
@@ -144,8 +161,9 @@ elif W == 'box':
     card = mat('card', (.055, .018, .012), .55, bump=[(60, .003)], vary=(2, .9, 1.1)); paper = mat('paper', (.86, .72, .60), .75, bump=[(50, .003)])
     c, t, h = 1.06, .045, .62; X, Y = 3 * c, 2 * c
     box(X + 2 * t, Y + 2 * t, .05, paper, (0, 0, .025), 0)
-    for y in (-Y / 2, Y / 2): box(X + 3 * t, t * 1.5, h, card, (0, y, h / 2), .012)
-    for x in (-X / 2, X / 2): box(t * 1.5, Y + 3 * t, h, card, (x, 0, h / 2), .012)
+    e = t * .75; foil = mat('foil', (.86, .58, .26), .22, 1)
+    for y in (-Y / 2, Y / 2): box(X + 4 * e, 2 * e, h, card, (0, y, h / 2), .006); box(X + 4 * e - .035, .020, .012, foil, (0, y, h + .003), .003)      # a foil line on the rim
+    for x in (-X / 2, X / 2): box(2 * e, Y - 2 * e, h, card, (x, 0, h / 2), .001); box(.020, Y, .012, foil, (x, 0, h + .003), .003)
     box(X, .022, h * .62, paper, (0, 0, h * .31), .004)
     for x in (-c / 2, c / 2): box(.022, Y, h * .62, paper, (x, 0, h * .31), .004)
 elif W.startswith('light'):

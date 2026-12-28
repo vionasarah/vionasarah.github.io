@@ -1,15 +1,30 @@
 """Renders to web files for the landing page: python post_home.py <renders folder> ../home/img"""
 import glob, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 from post import cutout, grade, SHADOW
 IN, OUT = sys.argv[1:3]; os.makedirs(OUT, exist_ok=True)
 def have(n): return os.path.exists(f'{IN}/{n}.png') and os.path.getsize(f'{IN}/{n}.png') > 0
 def save(i, n, w, q, aq=88): i.resize((w, round(w * i.height / i.width)), Image.LANCZOS).save(f'{OUT}/{n}.webp', quality=q, alpha_quality=aq, method=6)
 raw = lambda n: Image.open(f'{IN}/{n}.png').convert('RGBA')
 
-for n in ('h-bare', 'h-glaze', 'h-full', 'h-bite'):      # the opening, every state from the same camera
+for n in ('h-full', 'h-bite'):      # the opening, both states from the same camera
     if have(n): save(raw(n), n, 1400, 84); save(raw(n), n + '-s', 800, 82)
+if have('h-full') and have('h-bite'):      # what the bite takes away
+    f, b = raw('h-full'), raw('h-bite'); A, B = np.asarray(f).astype(float), np.asarray(b).astype(float); w = f.width; y, x = np.mgrid[:w, :w] / w
+    gone = Image.fromarray((((np.abs(A - B).max(-1) > 46) & (A[..., 3] > 60) & (x > .5) & (y > .14) & (y < .56) & (x - y > .13)) * 255).astype('uint8'))
+    gone = gone.filter(ImageFilter.MedianFilter(9)).filter(ImageFilter.MaxFilter(21)).filter(ImageFilter.MinFilter(25)).filter(ImageFilter.GaussianBlur(1.6)); A[..., 3] = np.minimum(A[..., 3], np.asarray(gone)); p = Image.fromarray(A.astype('uint8')); save(p, 'h-piece', 1400, 82); save(p, 'h-piece-s', 800, 80)
+film = sorted(glob.glob(f'{IN}/film/*.png'))
+if film:      # the pour, a picture for every twentieth of a second, for wide screens and for phones
+    os.makedirs(f'{OUT}/pour', exist_ok=True)
+    from multiprocessing import Pool
+    def frame(x):      # AVIF, a third of the size of WebP here. Streaks of falling berry are smoothed first: their grain costs more than the donut
+        i, n = x; a = np.asarray(Image.open(n).convert('RGBA')).astype(np.float32).copy(); A = a[..., 3:] / 255; pre = np.concatenate([a[..., :3] * A, a[..., 3:]], -1)
+        ker = np.array([1, 3, 5, 6, 5, 3, 1], np.float32); ker /= ker.sum(); soft = sum(np.roll(pre, d - 3, 0) * ker[d] for d in range(7)); soft = (np.roll(soft, 1, 1) + 2 * soft + np.roll(soft, -1, 1)) / 4; soft[:4] = pre[:4]; soft[-4:] = pre[-4:]
+        body = np.asarray(Image.fromarray(((a[..., 3] > 250) * 255).astype('uint8')).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(1.5)))[..., None] / 255.
+        q = pre * body + soft * (1 - body); q[..., :3] /= np.maximum(q[..., 3:] / 255, 1e-3); q[..., 3][q[..., 3] < 10] = 0; p = Image.fromarray(np.clip(q, 0, 255).astype('uint8'))
+        for k, w, c in (('l', 800, 47), ('s', 640, 41)): p.resize((w, round(w * 1.375)), Image.LANCZOS).save(f'{OUT}/pour/{k}{i:02d}.avif', quality=c, speed=4)
+    with Pool(3) as P: P.map(frame, enumerate(film))
 for k, seed in enumerate((3, 5, 8), 1):      # clouds: cropped, warmed where the sun is, a little rose in the shade
     if have(f'cloud{seed}'):
         i = raw(f'cloud{seed}'); i = i.crop((int(i.width * .299), 0, i.width, i.height)) if seed == 5 else i; i = i.crop(i.getchannel('A').point(lambda v: 255 * (v > 5)).getbbox()); a = np.asarray(i).astype(float); L = a[..., :3].mean(-1, keepdims=True) / 255; u = np.clip((L - .55) / .38, 0, 1); u = u * u * (3 - 2 * u)
@@ -19,12 +34,8 @@ def patches(w, h, c, k, seed=4):      # which of k handfuls each little patch be
     for dy in range(3):
         for dx in range(3): cy, cx = yy // c + dy, xx // c + dx; d = (xx - (cx - 1 + J[cy, cx, 0]) * c) ** 2 + (yy - (cy - 1 + J[cy, cx, 1]) * c) ** 2; own = np.where(d < near, K[cy, cx], own); near = np.minimum(d, near)
     return own
-def falls(src, out, w, h, c, q):      # crumbs that land in four falls
-    a = np.array(raw(src).resize((w, h), Image.LANCZOS)); own = patches(w, h, c, 4)
-    for k in range(4): b = a.copy(); b[own != k] = 0; Image.fromarray(b).save(f'{OUT}/{out}{k}.webp', quality=q, alpha_quality=85, method=6)
-if have('h-crumbs'):
-    falls('h-crumbs', 'h-crumbs', 900, 900, 10, 76); own = patches(500, 500, 34, 3)
-    for k in range(3): m = np.zeros((500, 500, 4), 'uint8'); m[own == k] = 255; Image.fromarray(m).save(f'{OUT}/toss{k}.webp', lossless=True)
+own = patches(500, 500, 34, 3)
+for k in range(3): m = np.zeros((500, 500, 4), 'uint8'); m[own == k] = 255; Image.fromarray(m).save(f'{OUT}/toss{k}.webp', lossless=True)      # a topping lands in three handfuls
 if have('hero'):
     a = np.array(raw('hero')); h = a.shape[0]; row = a[-1, :, 3] > 8           # drop anything the lower edge cuts through
     if row.any():

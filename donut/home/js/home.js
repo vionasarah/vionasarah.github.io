@@ -37,14 +37,14 @@ function layout() {
   T = { e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, m0, m1 };
   const c = el.flour, top = G.chute.y - 10, h = Math.max(60, G.mound.y - top + 30); G.fx = Math.min(G.chute.x, G.mound.x) - 130; G.fw = Math.abs(G.chute.x - G.mound.x) + 260; G.ft = top; G.fh = h;
   Object.assign(c.style, { left: G.fx + 'px', top: top + 'px', width: G.fw + 'px', height: h + 'px' }); c.width = G.fw; c.height = h;
-  draw();
+  pos = scrollY; draw();
 }
 
 /* ---- the whole page as a function of the scroll ---- */
 const carry = (a, b, t, lift = 0) => ({ x: mixv(a.x, b.x, ease(t)), y: mixv(a.y, b.y, t) - lift * Math.sin(Math.PI * t) });
-let flourOn = 0, busy = false; const clouds = [...document.querySelectorAll('.cloud')];
+let flourOn = 0, busy = false, pos = scrollY, then = 0; const clouds = [...document.querySelectorAll('.cloud')];
 function draw() {
-  if (!G) return; const s = scrollY, t = T;
+  if (!G) return; const s = pos, t = T;
   if (!calm.matches && s < V * 1.6) el.star.style.transform = `translate3d(0,${s * .10}px,0) rotate(${s / V * 5}deg)`;
   if (!calm.matches && s < V * 1.4) for (const c of clouds) c.style.transform = `translate3d(0,${s * c.dataset.k}px,0)`;      // nearer clouds pass sooner than far ones
 
@@ -87,7 +87,9 @@ function draw() {
   if (m > 0) set(el.fried, `translate3d(${mp.x - G.plate.x}px,${mp.y - G.plate.y}px,0) scale(${mz},${mz * tip})`, 1 - seg(m, .82, .98));
   show(el.stage, seg(m, .78, .90));
 }
-const ask = () => { if (!busy) { busy = true; requestAnimationFrame(() => { busy = false; draw() }) } };
+/* Things have weight: they follow the scroll a moment later and come to rest softly. */
+const step = now => { const gap = scrollY - pos, dt = Math.min(.05, (now - then) / 1000 || .016); then = now; pos = calm.matches || Math.abs(gap) < .4 || Math.abs(gap) > V * 1.5 ? scrollY : pos + gap * (1 - Math.exp(-dt * 11)); draw(); if (pos !== scrollY) requestAnimationFrame(step); else busy = false };
+const ask = () => { if (!busy) { busy = true; then = 0; requestAnimationFrame(step) } };
 addEventListener('scroll', ask, { passive: true }); let wait; const again = () => { clearTimeout(wait); wait = setTimeout(layout, 120) };
 addEventListener('resize', again); addEventListener('load', layout); document.fonts?.ready.then(layout); new ResizeObserver(again).observe($('#top'));
 
@@ -141,5 +143,10 @@ $('#doCut').onclick = press;
 const flipIt = () => { const go = () => { if (did.flip) return; tween(900, t => { did.flip = t }) }; if (scrollY < T.r1) { travel(T.r1 + 4); const t0 = Date.now(), w = setInterval(() => { if (scrollY >= T.r1 || Date.now() - t0 > 1800) { clearInterval(w); go() } }, 60) } else go() };
 el.panGrab.addEventListener('click', flipIt); $('#doFlip').onclick = flipIt;
 
+/* A heading rises into place once, when it is reached. */
+if (!calm.matches && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('up'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -12% 0px' });
+  document.querySelectorAll('main h2,footer h2').forEach(h => { const i = document.createElement('span'); i.append(...h.childNodes); h.append(i); h.classList.add('rise'); io.observe(h) });
+}
 const counter = boxer(), mix = mixer({ pack: counter.add }), opening = intro(); layout();
 window.halm = { mix, opening, did, T: () => T, G: () => G, drag, counter };
