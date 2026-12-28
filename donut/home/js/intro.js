@@ -12,7 +12,7 @@ export function intro() {
 
   // the film: pictures are asked for in order and let go once shown
   const shots = Array(FRAMES), ready = i => i && i.complete && i.naturalWidth; let asked = 0, shown = -1, dead = false;
-  const ask = upTo => { while (asked < Math.min(FRAMES, upTo)) { const i = shots[asked] = new Image(); i.src = `img/pour/${small ? 's' : 'l'}${String(asked++).padStart(2, '0')}.avif`; i.onerror = () => { dead = true }; i.decode?.().catch(() => {}) } };
+  const ask = upTo => { while (asked < Math.min(FRAMES, upTo)) { const i = shots[asked] = new Image(); i.fetchPriority = 'high'; i.src = `img/pour/${small ? 's' : 'l'}${String(asked++).padStart(2, '0')}.avif`; i.onerror = () => { dead = true }; i.decode?.().catch(() => {}) } };
   function project(t) {      // two neighbouring frames are mixed, so twenty a second move like sixty
     const f = Math.min(FRAMES - 1, t * FPS), a = Math.floor(f), m = f - a, A = shots[a], B = shots[a + 1]; if (!ready(A) || Math.abs(f - shown) < .02) return; shown = f; const w = film.width, h = film.height;
     roll.globalAlpha = 1; roll.clearRect(0, 0, w, h); roll.drawImage(A, 0, 0, w, h); if (m > .04 && ready(B)) { roll.globalAlpha = m; roll.drawImage(B, 0, 0, w, h) }
