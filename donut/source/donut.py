@@ -20,7 +20,7 @@ A.add_argument('--cam', default='hero', choices=['hero', 'top', 'macro', 'over',
 A.add_argument('--angle', type=float, default=0)
 A.add_argument('--frames', type=int, nargs=2)
 A.add_argument('--total', type=int, default=60)
-A.add_argument('--topping', default='slices', choices=['slices', 'berry', 'pistachio', 'almond'], help='what covers the drip donut')
+A.add_argument('--topping', default='berry', choices=['slices', 'berry', 'pistachio', 'almond'], help='what covers the drip donut')
 A.add_argument('--even', action='store_true', help='toppings all round, for quarters that can be mixed')
 A.add_argument('--bare', action='store_true', help='no glaze yet')
 A.add_argument('--plain', action='store_true', help='glaze only')
