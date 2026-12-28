@@ -46,7 +46,7 @@ section{position:relative;padding:0 var(--edge);display:grid;grid-template-colum
 /* 1 opening */
 .hero{min-height:max(100svh,640px);align-items:center}
 .hero .words{grid-column:1/8;padding-top:5svh}.hero .words p{max-width:22em;font-size:1.12em}
-.star{position:absolute;z-index:3;width:min(68vw,122svh);height:auto;right:calc(min(68vw,122svh)*-.03);top:calc(50svh - min(68vw,122svh)*.40);pointer-events:none;will-change:transform;aspect-ratio:1}
+.star{position:absolute;z-index:3;width:min(62vw,97svh);height:auto;right:calc(min(62vw,97svh)*-.03);top:calc(50svh - min(62vw,97svh)*.455);pointer-events:none;will-change:transform;aspect-ratio:1}
 #hDonut,#hDonut picture,#hDonut img{position:absolute;inset:0;width:100%;height:100%}#hDonut{transform-origin:50% 42%;will-change:transform}
 #hDonut canvas{position:absolute;left:0;top:0;width:100%;height:170%}#hDonut #hFilm{top:-37.5%;height:137.5%}#hPiece{visibility:hidden;transform-origin:76% 34%;will-change:transform}#hAir{position:absolute;left:0;top:0;width:100%;height:150%;z-index:2}
 .play #hFull,.play #hBite{visibility:hidden}
@@ -127,7 +127,7 @@ footer::before{content:"";position:absolute;inset:calc(var(--seam)*-1) 0 0;z-ind
   section>:not(.bg,.ear,.star,.drop,.ball){grid-column:1/-1!important;grid-row:auto!important}
   .hero{align-items:end;min-height:max(100svh,660px)}.hero .words{padding:0 0 calc(2.4svh + 58px);gap:12px}.cue{grid-auto-flow:column;align-items:center;gap:12px;white-space:nowrap}.cue svg{height:24px}h1{font-size:clamp(64px,min(20vw,11.4svh),120px)}
   .c1{width:80vw;left:38%;top:7%}.c2{width:92vw;left:-42%;top:20%}.c3{width:96vw;right:-46%;top:36%}.c4{width:170vw;left:-70%;bottom:6%}.c5{width:170vw;right:-80%;bottom:-7%}.glow{background:radial-gradient(90% 40% at 50% 26%,#fff4dcf2 0,#ffe6c69c 40%,#ffe6c600 100%)}
-  .star{width:min(128vw,62svh);right:auto;left:50%;margin-left:calc(min(128vw,62svh)*-.5);top:4.5svh}
+  .star{width:min(108vw,48.5svh);right:auto;left:50%;margin-left:calc(min(108vw,48.5svh)*-.5);top:3svh}
   .field{height:128svh}.field .words{padding-top:84svh;color:var(--cream)}.field .act:hover{background:var(--cream);color:var(--choc)}
   .scene::after{content:"";position:absolute;inset:58% 0 0;background:linear-gradient(transparent,#4a2008b8 34%,#4a2008b8 80%,#4a200800)}
   .mill{padding-top:7svh}.mill .words,.dough .bowl,.fry .pan{order:-1}.dough,.fry{row-gap:4svh}.millbox{width:min(104%,62svh)}

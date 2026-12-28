@@ -37,7 +37,7 @@ export function intro() {
     if (!over) { ask(Math.ceil(t * FPS) + 60); const next = Math.min(FRAMES - 1, Math.ceil((t + dt) * FPS)), hold = (t < CUT && !(ready(shots[next]) && (t > 0 || ready(shots[8])))) || (t < CUT && t + dt >= CUT && !ready(full)) || (t < BITE && t + dt >= BITE && !(ready(bite) && ready(piece)));
       if (hold) waited += dt; else t += dt; if ((dead || waited > 9) && t < CUT) t = CUT + .2;      // a browser without AVIF, or a very slow line: go straight to the finished donut
       if (scrollY > innerHeight * .5) t = Math.max(t, END); if (t > END) { over = true; shots.length = 0 } } else t += dt;
-    if (t > CUT + .1) { drips.step(dt); small ? drips.paint(1.12, .2) : drips.paint() } show(t);      // the film lets the strands down, from there they are alive
+    if (t > CUT + .1) { drips.step(dt); small ? drips.paint(1.14, .14) : drips.paint() } show(t);      // the film lets the strands down, from there they are alive
     if (t >= BITE && !burst) { burst = true; if (t < BITE + .3) for (let i = 0; i < 30; i++) { const a = -1.3 + Math.random() * 2.3, v = .15 + Math.random() * .5; motes.push({ x: .70 + Math.random() * .08, y: .27 + Math.random() * .14, u: Math.cos(a) * v, v: Math.sin(a) * v - .2, a: 6 * Math.random(), s: (Math.random() - .5) * 9, k: 2 + Math.floor(Math.random() * 10), z: .006 + Math.random() * .013 }) } }
     flying(dt); if (scrollY < innerHeight * 1.2) raf = requestAnimationFrame(tick);
   }
