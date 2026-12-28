@@ -20,6 +20,7 @@ A.add_argument('--cam', default='hero', choices=['hero', 'top', 'macro', 'over',
 A.add_argument('--angle', type=float, default=0)
 A.add_argument('--frames', type=int, nargs=2)
 A.add_argument('--total', type=int, default=60)
+A.add_argument('--topping', default='slices', choices=['slices', 'berry', 'pistachio', 'almond'], help='what covers the drip donut')
 A.add_argument('--even', action='store_true', help='toppings all round, for quarters that can be mixed')
 A.add_argument('--bare', action='store_true', help='no glaze yet')
 A.add_argument('--plain', action='store_true', help='glaze only')
@@ -37,7 +38,9 @@ FLAVOURS = {
  'pistachio':  dict(c=(.46, .47, .17),      r=.26, coat=.35, sss=.25, t=.050, top=[('pistachio', 2600, 'all'), ('dust', 2500, 'all')]),
  'almond':     dict(c=(.40, .165, .045),    r=.17, coat=.7, sss=.2, t=.050, top=[('almond', 120, 'all'), ('sugar', 160, 'all')]),
 }
-FLAVOURS['drip'] = dict(c=(.80, .15, .235), r=.10, coat=1, sss=.2, t=.080, top=[('mesis', 900, 'all')])
+FLAVOURS['drip'] = dict(c=(.80, .15, .235), r=.10, coat=1, sss=.2, t=.080, top={
+    'slices': [('slice', 30, 'all'), ('white', 420, 'all'), ('berrydust', 700, 'all')], 'berry': [('berry', 1900, 'all'), ('white', 300, 'all'), ('berrydust', 2600, 'all')],
+    'pistachio': [('pistachio', 1900, 'all'), ('dust', 2600, 'all'), ('berry', 160, 'all')], 'almond': [('almond', 150, 'all'), ('white', 160, 'all'), ('berrydust', 500, 'all')]}[o.topping])
 F = FLAVOURS[o.flavour]
 if o.even: F['top'] = [(k, int(n * 1.7) if w == 'crescent' else n, 'all') for k, n, w in F['top'] if k != 'gold']
 if o.plain or o.bare: F['top'] = []
@@ -203,11 +206,28 @@ def strand(seed, L=.078, R=.0205):
         V += [(x, rr * math.cos(a) + bend * (x / L) ** 2, rr * math.sin(a)) for a in np.arange(12) / 12 * TAU]
     m = bpy.data.meshes.new('strand'); m.from_pydata(V, [], [(i * 12 + j, i * 12 + (j + 1) % 12, i * 12 + 12 + (j + 1) % 12, i * 12 + 12 + j) for i in range(16) for j in range(12)]); m.shade_smooth(); return m
 
+def slice_(seed, L=.215):     # a slice cut lengthways through a strawberry
+    g = np.random.default_rng(seed); nr, na = 22, 72; V, Q, col = [], [], []; red, flesh, core = np.array([.62, .012, .018]), np.array([.80, .085, .075]), np.array([.93, .62, .50]); w = g.uniform(.86, 1.05)
+    for side in (1, -1):
+        for i in range(nr):
+            t = i / (nr - 1)
+            for j in range(na):
+                a = j / na * TAU; c, d = math.cos(a), math.sin(a); R = 1 - .16 * max(0, d) ** 6 + .02 * math.sin(3 * a + seed); x = R * c * w * (.80 - .24 * -min(0, d) * abs(d)) * (1 - .22 * (d < 0) * d * d); y = R * d * (1.12 if d < 0 else .82)
+                z = side * .021 * math.sqrt(max(0, 1 - t ** 8)) + .012 * math.sin(2.2 * x * t + seed) - .03 * (x * t) ** 2
+                V.append((x * t * L, y * t * L, z)); k = np.clip((t - .30) / .22, 0, 1); e = np.clip((t - .86) / .08, 0, 1); vein = .5 + .5 * math.cos(a * 18); c0 = core * (1 - k) + flesh * k; c0 = c0 * (1 - .28 * vein * (k > .2) * (1 - e)) + core * .20 * vein * (k > .2) * (1 - e); col.append([*(c0 * (1 - e) + red * e), 1])
+        o0 = len(V) - nr * na
+        for i in range(nr - 1):
+            for j in range(na): q = [o0 + i * na + j, o0 + i * na + (j + 1) % na, o0 + (i + 1) * na + (j + 1) % na, o0 + (i + 1) * na + j]; Q.append(q[::-side])
+    top = (nr - 1) * na; Q += [(top + j, top + nr * na + j, top + nr * na + (j + 1) % na, top + (j + 1) % na) for j in range(na)]
+    m = bpy.data.meshes.new('slice'); m.from_pydata(V, [], Q); m.shade_smooth(); m.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.array(col, 'f').ravel()); return m
+
 def kinds(k):
     M = material; f = [('n', 18, .010)]
     if k == 'pistachio':
         ms = [M('pist%d' % i, c, .6, sss=.2, vary=(11, .75, 1.25), bump=f) for i, c in enumerate([(.33, .37, .075), (.22, .28, .045), (.50, .47, .16), (.17, .070, .050)])]
         return [(crumb(i, .040 + .006 * (i % 4), .8), ms[[0, 1, 2, 0, 1, 2, 0, 3][i % 8]]) for i in range(32)], (.35, 1.3), .35
+    if k == 'slice': return [(slice_(i), M('slice', (.7, .05, .05), .22, coat=.6, sss=.35, attr='Col', bump=[('n', 30, .004)])) for i in range(8)], (.80, 1.12), 0
+    if k == 'white': return [(crumb(360 + i, .040 + .010 * (i % 3), .4, .3, 14), M('white', (.90, .80, .62), .42, sss=.3, bump=f)) for i in range(20)], (.35, 1.35), .3
     if k == 'mesis':                     # sugar strands: short rounded rods in six colours
         ms = [M('mesis%d' % i, c, .30, sss=.15, coat=.35) for i, c in enumerate([(.86, .80, .68), (.92, .50, .035), (.86, .17, .035), (.70, .012, .045), (.055, .36, .33), (.20, .40, .065), (.36, .11, .42)])]
         return [(strand(i), ms[i % 7]) for i in range(28)], (.88, 1.12), 0
@@ -238,12 +258,16 @@ for kind, count, spread in F['top']:
         if kind == 'mesis':
             if any((Vector(P) - x).length < .062 for x in pts): continue
             pts.append(Vector(P))
+        if kind == 'slice':
+            if any((Vector(P) - x).length < .36 for x in pts): continue
+            pts.append(Vector(P))
         if kind == 'almond':               # flakes rarely overlap
             if any((Vector(P) - x).length < .115 for x in pts) and rng.random() > .02: continue
             pts.append(Vector(P))
         m, _ = protos[rng.integers(len(protos))]; ob = bpy.data.objects.new(kind, m); S.collection.objects.link(ob); k = rng.uniform(s0, s1)
         size = max(m.vertices[0].co.length, .01)
-        if kind == 'mesis': tilt = Matrix.Rotation(rng.normal() * .13, 4, 'Y'); up = .012
+        if kind == 'slice': tilt = Matrix.Rotation(rng.normal() * .13, 4, 'X') @ Matrix.Rotation(rng.normal() * .13, 4, 'Y'); up = .030
+        elif kind == 'mesis': tilt = Matrix.Rotation(rng.normal() * .13, 4, 'Y'); up = .012
         elif kind in ('almond', 'gold'):
             tilt = Matrix.Rotation(rng.normal() * (.30 if kind == 'almond' else .35), 4, 'X') @ Matrix.Rotation(rng.normal() * .16, 4, 'Y'); up = .014 if kind == 'almond' else .016
             if kind == 'gold': up += .035
@@ -253,14 +277,14 @@ for kind, count, spread in F['top']:
         ob.parent = turn; placed += 1
 D.parent = G.parent = turn; G.hide_render = o.bare
 if DRIP:      # toppings that have let go
-    pool = [(m, a, k) for k, n in (('mesis', 28),) for m, a in kinds(k)[0][:n]]
+    pool = [(m, a, k) for k, n in {'slices': (('slice', 8), ('white', 12)), 'berry': (('berry', 18), ('white', 5)), 'pistachio': (('pistachio', 30), ('berry', 5)), 'almond': (('almond', 10), ('white', 6), ('berry', 5))}[o.topping] for m, a in kinds(k)[0][:n]]
     for m, a, k in pool:
         if not m.materials: m.materials.append(a)
     from bpy_extras.object_utils import world_to_camera_view as see
     for i in range(230):
         m, a, k = pool[rng.integers(len(pool))]; ob = bpy.data.objects.new('loose', m); S.collection.objects.link(ob); x = rng.normal() * 2.2; near = rng.random() < .16
         z = -.7 - abs(rng.normal()) * 1.5 if rng.random() < .66 else rng.uniform(-.4, 2.2); x += np.sign(x) * (.9 if z > -.9 else 0)
-        ob.matrix_world = Matrix.Translation((x, rng.uniform(-3.4, -2.2) if near else rng.uniform(-1.5, .9), z)) @ Matrix.Rotation(rng.uniform(0, TAU), 4, Vector(rng.normal(size=3)).normalized()) @ Matrix.Scale(rng.uniform(1.0, 1.7) * (.55 if k == 'gold' else 1), 4)
+        ob.matrix_world = Matrix.Translation((x, rng.uniform(-3.4, -2.2) if near else rng.uniform(-1.5, .9), z)) @ Matrix.Rotation(rng.uniform(0, TAU), 4, Vector(rng.normal(size=3)).normalized()) @ Matrix.Scale(rng.uniform(.8, 1.7) * (.62 if k in ('almond', 'slice') else 1) * (.55 if k == 'gold' else 1), 4)
 if o.only_toppings: D.is_holdout = G.is_holdout = True
 
 if o.glb:
