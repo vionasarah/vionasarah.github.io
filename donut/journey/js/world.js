@@ -250,7 +250,7 @@ export function buildWorld(scene, { portrait, small }) {
     const turnA = knead * TAU * 5, hx = c[0]; let a = .9 * Math.cbrt(flour) * lerp(1, 1.04, sum), b = .39 * Math.cbrt(flour) * lerp(1, 1.25, sum), y = 1.1 + b * .85, e = 1, lump = .015 + .07 * wet * (1 - smooth);
     a = lerp(a, .7, smooth); b = lerp(b, .6, smooth); y = lerp(y, 1.68, smooth); const surf = y + b;
     // carried by the hook, set down, rolled flat
-    const lifted = step(u, 67.4, 69.3), down = step(u, 69.3, 70.8), roll = step(u, 71, 72.7), x = lerp(22, 28, step(u, 67.9, 70.4)); const sway = Math.sin(step(u, 67.9, 70.4) * Math.PI) * .12;
+    const lifted = step(u, 67.4, 69.3), down = step(u, 69.3, 70.8), roll = step(u, 71.6, 72.8), x = lerp(22, 28, step(u, 67.9, 70.4)); const sway = Math.sin(step(u, 67.9, 70.4) * Math.PI) * .12;
     if (u > 67.4) { const st = Math.sin(lifted * (1 - down) * Math.PI / 2) * .16; a = lerp(a - st * .5, .78, down); b = lerp(b + st, .5, down); y = lerp(lerp(1.68, 3.15, lifted), .95 + .5, down) }
     if (roll > 0) { a = lerp(.78, SHEET, roll); b = lerp(.5, .1, roll); y = .95 + b; e = lerp(1, .035, roll); lump = .015 * (1 - roll) }
     dough.visible = flour > 0 && u < 73.35; dough.position.set(x, y, 0); dough.rotation.set(0, -turnA * .55, sway); if (dough.visible) shapeDough(a, b, e, lump); doughMat.color.set(C.flour).lerp(tmp.set(0xf0ddb8), clamp(sum * .5 + wet * .5));
@@ -272,9 +272,9 @@ export function buildWorld(scene, { portrait, small }) {
       } J.bits.instanceMatrix.needsUpdate = true;
     });
     // hook and rail
-    const into = step(u, 60.9, 62.5), leave = step(u, 70.7, 71.8), hy = u < 67.4 ? lerp(4.1, 1.85, into) : lerp(y + .17, 4.3, leave); mixer.position.x = lerp(x, 25, step(u, 71.6, 73)); head.position.y = hy; hook.rotation.y = -turnA; head.children[0].scale.y = 1; hook.position.set(Math.cos(turnA * .7) * .18 * wet * (1 - step(u, 66.6, 67.4)), 0, Math.sin(turnA * .7) * .18 * wet * (1 - step(u, 66.6, 67.4)));
+    const into = step(u, 60.9, 62.5), leave = step(u, 70.7, 71.5), hy = u < 67.4 ? lerp(4.1, 1.85, into) : lerp(y + .17, 4.3, leave); mixer.position.x = lerp(x, 25, step(u, 71.6, 73)); head.position.y = hy; hook.rotation.y = -turnA; head.children[0].scale.y = 1; hook.position.set(Math.cos(turnA * .7) * .18 * wet * (1 - step(u, 66.6, 67.4)), 0, Math.sin(turnA * .7) * .18 * wet * (1 - step(u, 66.6, 67.4)));
     // rolling pin
-    const pr = ramp(u, 71, 72.7), px = Math.sin(pr * Math.PI * 3) * .95 * Math.min(1, roll * 2 + .2), pinIn = step(u, 70.6, 71.1) * (1 - step(u, 72.6, 73.1)); pin.visible = pinIn > .01; pin.position.set(28 + px, .95 + 2 * b * Math.sqrt(Math.max(.1, 1 - (px / Math.max(a, 1)) ** 2 * (1 - roll))) + .17 + (1 - pinIn) * 2.6, -(1 - pinIn) * 2.5); pin.rotation.z = -px / .17;
+    const pr = ramp(u, 71.6, 72.8), px = Math.sin(pr * Math.PI * 3) * .95 * Math.min(1, roll * 2 + .2), pinIn = step(u, 71.25, 71.7) * (1 - step(u, 72.75, 73.15)); pin.visible = pinIn > .01; pin.position.set(28 + px, .95 + 2 * b * Math.sqrt(Math.max(.1, 1 - (px / Math.max(a, 1)) ** 2 * (1 - roll))) + .17 + (1 - pinIn) * 2.6, -(1 - pinIn) * 2.5); pin.rotation.z = -px / .17;
 
     // sheet, cutter, ring
     const K = cutter(u), sheetOn = u >= 73.35 && u < 84, away = step(u, 77.5, 79.2); const uncut = u < 77.5 && K.down < .6; whole.visible = sheetOn && uncut; sheet.visible = plug.visible = sheetOn && !uncut; if (sheetOn) cutSheet(); plug.position.set(28 + choice.cut[0], SHEET_Y, choice.cut[1]);
