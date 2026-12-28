@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halm: from earth to donut</title>
+<meta name="description" content="Every donut has a story. Follow one from a field of wheat to the finished glaze.">
+<meta name="theme-color" content="#f3ebdc">
+<meta property="og:title" content="Halm: from earth to donut">
+<meta property="og:description" content="Every donut has a story. Discover where it begins.">
+<meta property="og:image" content="img/card.jpg">
+<link rel="icon" href="img/mark.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/imbue.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="img/hero.webp" imagesrcset="img/hero-s.webp 900w, img/hero.webp 1800w" imagesizes="(max-width:820px) 144vw, 65vw" fetchpriority="high">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64"><path id="gr" d="M32 3.5c4.6 3.2 6 8.6 2.9 14.6-4.7-3.4-6.2-9-2.9-14.6z" transform="rotate(24 32 11)"/><use href="#gr" transform="rotate(0.00 32 32)"/><use href="#gr" transform="rotate(27.69 32 32)"/><use href="#gr" transform="rotate(55.38 32 32)"/><use href="#gr" transform="rotate(83.08 32 32)"/><use href="#gr" transform="rotate(110.77 32 32)"/><use href="#gr" transform="rotate(138.46 32 32)"/><use href="#gr" transform="rotate(166.15 32 32)"/><use href="#gr" transform="rotate(193.85 32 32)"/><use href="#gr" transform="rotate(221.54 32 32)"/><use href="#gr" transform="rotate(249.23 32 32)"/><use href="#gr" transform="rotate(276.92 32 32)"/><use href="#gr" transform="rotate(304.62 32 32)"/><use href="#gr" transform="rotate(332.31 32 32)"/></symbol></svg>
+<a class="skip" href="#origin">Skip to the story</a>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="Halm, home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Halm</span></a>
+  <nav aria-label="Main"><a href="#origin">Origin</a><a href="#steps">Making</a><a href="#flavours">Flavors</a></nav>
+</header>
+
+<main id="top">
+  <!-- HERO. Replace the donut: img/hero.webp (still) and img/turn/ (48-frame turntable). See README.md -->
+  <section class="hero">
+    <h1><span class="l1">From earth</span> <span class="l2">to donut.</span></h1>
+    <div class="plate" id="plate" tabindex="0" role="slider" aria-label="Turn the donut" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0" aria-valuetext="Front">
+      <img src="img/hero.webp" srcset="img/hero-s.webp 900w, img/hero.webp 1800w" sizes="(max-width:820px) 144vw, 65vw" width="1800" height="1395" fetchpriority="high" draggable="false" alt="A chocolate-glazed donut with crushed pistachio and gold leaf">
+      <canvas aria-hidden="true"></canvas>
+    </div>
+    <div class="say">
+      <p>Every donut has a story. Discover where it begins.</p>
+      <a class="btn" href="#origin">Discover the origin</a>
+    </div>
+    <p class="hint" id="hint" hidden>Drag to turn</p>
+  </section>
+
+  <!-- SCENE 01. Phase 2 replaces this still with the camera move into the field. -->
+  <section class="origin" id="origin">
+    <div class="field">
+      <img id="wheat" src="img/wheat.webp" srcset="img/wheat-s.webp 1100w, img/wheat.webp 2000w" sizes="max(100vw, 160vh)" width="2000" height="1250" loading="lazy" decoding="async" alt="One ear of ripe wheat in focus, with the field behind it in low sun">
+      <div class="tell">
+        <h2>It starts with one ear of wheat.</h2>
+        <p>Long before the glaze there is a field, a dry summer and a grain that is ready to be cut.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="steps" id="steps">
+    <h2>Seven steps from the field to your hand</h2>
+    <ol>
+      <li><h3>The origin</h3><p>Wheat stands until the stalk turns gold and the grain is hard and dry.</p></li>
+      <li><h3>The milling</h3><p>Steel rollers open the grain and sift it, again and again, into fine white flour.</p></li>
+      <li><h3>The ingredients</h3><p>Sugar, eggs, milk, butter and yeast are weighed and added in that order.</p></li>
+      <li><h3>The mixing</h3><p>A slow hook works the dough until it is smooth and stretches without tearing.</p></li>
+      <li><h3>The making</h3><p>Rings are cut by hand, left to rise, then fried until both sides are golden.</p></li>
+      <li><h3>The glazing</h3><p>Each donut is dipped while still warm, so the glaze settles and sets to a shine.</p></li>
+      <li><h3>The flavor studio</h3><p>The last decision is yours: what goes on top.</p></li>
+    </ol>
+  </section>
+
+  <section class="flavours" id="flavours">
+    <div class="show" aria-live="polite">
+        <img data-flavour="chocolate" class=on src="img/chocolate.webp" srcset="img/chocolate-s.webp 640w, img/chocolate.webp 1100w" sizes="(max-width:820px) 100vw, 58vw" width="1100" height="852" loading="lazy" decoding="async" alt="Chocolate ganache donut">
+        <img data-flavour="strawberry" src="img/strawberry.webp" srcset="img/strawberry-s.webp 640w, img/strawberry.webp 1100w" sizes="(max-width:820px) 100vw, 58vw" width="1100" height="852" loading="lazy" decoding="async" alt="Strawberry glaze donut">
+        <img data-flavour="matcha" src="img/matcha.webp" srcset="img/matcha-s.webp 640w, img/matcha.webp 1100w" sizes="(max-width:820px) 100vw, 58vw" width="1100" height="852" loading="lazy" decoding="async" alt="Matcha cream donut">
+        <img data-flavour="vanilla" src="img/vanilla.webp" srcset="img/vanilla-s.webp 640w, img/vanilla.webp 1100w" sizes="(max-width:820px) 100vw, 58vw" width="1100" height="852" loading="lazy" decoding="async" alt="Vanilla cream donut">
+        <img data-flavour="pistachio" src="img/pistachio.webp" srcset="img/pistachio-s.webp 640w, img/pistachio.webp 1100w" sizes="(max-width:820px) 100vw, 58vw" width="1100" height="852" loading="lazy" decoding="async" alt="Pistachio crumble donut">
+        <img data-flavour="almond" src="img/almond.webp" srcset="img/almond-s.webp 640w, img/almond.webp 1100w" sizes="(max-width:820px) 100vw, 58vw" width="1100" height="852" loading="lazy" decoding="async" alt="Almond flakes donut">
+    </div>
+    <div class="pick">
+      <h2>One dough, six finishes</h2>
+      <fieldset><legend>Choose a flavor</legend>
+        <label><input type="radio" name="flavour" value="chocolate" checked><span>Chocolate ganache</span></label>
+        <label><input type="radio" name="flavour" value="strawberry"><span>Strawberry glaze</span></label>
+        <label><input type="radio" name="flavour" value="matcha"><span>Matcha cream</span></label>
+        <label><input type="radio" name="flavour" value="vanilla"><span>Vanilla cream</span></label>
+        <label><input type="radio" name="flavour" value="pistachio"><span>Pistachio crumble</span></label>
+        <label><input type="radio" name="flavour" value="almond"><span>Almond flakes</span></label>
+      </fieldset>
+      <div class="notes" aria-live="polite">
+        <p data-flavour="chocolate" class=on>Dark ganache, chopped pistachio and a little gold leaf.</p>
+        <p data-flavour="strawberry" hidden>Pressed strawberry glaze with freeze-dried berry.</p>
+        <p data-flavour="matcha" hidden>Stone-ground green tea in white chocolate, dusted with more tea.</p>
+        <p data-flavour="vanilla" hidden>Vanilla seeds scraped straight into the glaze. Nothing else.</p>
+        <p data-flavour="pistachio" hidden>Pistachio cream under a full coat of crushed nuts.</p>
+        <p data-flavour="almond" hidden>Warm caramel glaze, sliced almonds and a few sugar crystals.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <svg aria-hidden="true"><use href="#mark"/></svg>
+  <p>From earth to donut.</p>
+  <a href="#top">Back to the top</a>
+</footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+"""Halm donut, modelled and path-traced with Blender's Python module (pip install bpy numpy).
+
+  python donut.py --flavour chocolate --out hero.png --size 1400 1200 --spp 96
+  python donut.py --flavour chocolate --out frames/ --size 1200 1000 --frames 0 60 --total 60
+
+One unit is about 4 cm. The transparent background keeps the contact shadow, so the
+picture can sit on any light page colour.
+"""
+import argparse, math, os, sys
+import numpy as np
+import bpy
+from mathutils import Matrix, Vector
+
+A = argparse.ArgumentParser()
+A.add_argument('--flavour', default='chocolate')
+A.add_argument('--out', required=True)
+A.add_argument('--size', type=int, nargs=2, default=[700, 600])
+A.add_argument('--spp', type=int, default=48)
+A.add_argument('--cam', default='hero', choices=['hero', 'top', 'macro'])
+A.add_argument('--angle', type=float, default=0)
+A.add_argument('--frames', type=int, nargs=2)
+A.add_argument('--total', type=int, default=60)
+A.add_argument('--glb', action='store_true', help='export the model instead of rendering')
+o = A.parse_args()
+TAU = math.tau
+
+# glaze colour (linear), roughness, coat, subsurface, thickness, toppings [(kind, count, spread)]
+FLAVOURS = {
+ 'chocolate':  dict(c=(.021, .0062, .0026), r=.21, coat=.35, sss=0,  t=.052, top=[('pistachio', 900, 'crescent'), ('dust', 1500, 'crescent'), ('gold', 9, 'crescent')]),
+ 'strawberry': dict(c=(.50, .072, .082),    r=.19, coat=.6, sss=.25, t=.050, top=[('berry', 420, 'crescent'), ('berrydust', 900, 'crescent')]),
+ 'matcha':     dict(c=(.175, .225, .050),   r=.34, coat=.15, sss=.25, t=.054, top=[('matcha', 1500, 'crescent')]),
+ 'vanilla':    dict(c=(.80, .66, .43),      r=.20, coat=.5, sss=.35, t=.052, top=[('seed', 520, 'all')]),
+ 'pistachio':  dict(c=(.46, .47, .17),      r=.26, coat=.35, sss=.25, t=.050, top=[('pistachio', 2600, 'all'), ('dust', 2500, 'all')]),
+ 'almond':     dict(c=(.40, .165, .045),    r=.17, coat=.7, sss=.2, t=.050, top=[('almond', 120, 'all'), ('sugar', 160, 'all')]),
+}
+F = FLAVOURS[o.flavour]
+
+# ---------------------------------------------------------------- shape
+def waves(seed, n, ku, kv, falloff=1.):
+    g = np.random.default_rng(seed); k = g.integers(-ku, ku + 1, n); m = g.integers(-kv, kv + 1, n)
+    p = g.uniform(0, TAU, n); a = 1 / (1 + np.hypot(k, m)) ** falloff; a[(k == 0) & (m == 0)] = 0; a /= np.sqrt((a ** 2).sum())
+    return lambda u, v: sum(a[i] * np.cos(k[i] * u + m[i] * v + p[i]) for i in range(n))
+puff, dimple = waves(3, 14, 4, 2), waves(8, 60, 22, 9, .7)
+hole = waves(5, 6, 4, 0)
+
+def dough(u, v):
+    s, c = np.sin(v), np.cos(v)
+    sq = lambda x, p: np.sign(x) * np.abs(x) ** p
+    r = 1.02 + .018 * hole(u, 0 * u)
+    a = .59 * (1 + .026 * puff(u, v)); b = np.where(s > 0, .45, .38) * (1 + .03 * puff(u + 1, v))
+    waist = 1 - .035 * np.exp(-((((v + .1 + math.pi) % TAU) - math.pi) / .16) ** 2)   # the pale proof line sits slightly in
+    rad = r + a * waist * sq(c, .93) + .0035 * dimple(u, v); z = b * sq(s, .92) + .0035 * dimple(u, v) * s
+    return np.stack([rad * np.cos(u), rad * np.sin(u), z], -1)
+
+def normal(u, v, f=dough, e=1e-3):
+    n = np.cross(f(u + e, v) - f(u - e, v), f(u, v + e) - f(u, v - e)); return n / np.linalg.norm(n, axis=-1, keepdims=True)
+
+drip1, drip2 = waves(21, 9, 9, 0, .5), waves(33, 9, 7, 0, .6)
+def edges(u):
+    z = 0 * u; d = drip1(u, z)
+    return .30 - .20 * d - .16 * np.clip(d, 0, None) ** 2, math.pi - .20 + .13 * drip2(u, z)
+level = waves(44, 10, 5, 3)
+def glaze(u, s, lift=0.):
+    lo, hi = edges(u); v = lo + (hi - lo) * s; q = np.abs(2 * s - 1)
+    h = F['t'] * (1 - q ** 14) ** .5 * (1 + .10 * level(u, v)) + .012 * np.exp(-((s - .045) / .04) ** 2) * (s > 0)
+    h = h * np.clip(s / .012, 0, 1) ** .5 * np.clip((1 - s) / .012, 0, 1) ** .5
+    return dough(u, v) + normal(u, v) * (h - .006 + lift)[..., None]
+
+def grid(name, P, closed_v):
+    nu, nv = P.shape[:2]; i = np.arange(nu)[:, None]; j = np.arange(nv if closed_v else nv - 1)[None]
+    q = np.stack([i * nv + j, (i + 1) % nu * nv + j, (i + 1) % nu * nv + (j + 1) % nv, i * nv + (j + 1) % nv], -1).reshape(-1, 4)
+    m = bpy.data.meshes.new(name); m.from_pydata(P.reshape(-1, 3).tolist(), [], q.tolist()); m.shade_smooth()
+    ob = bpy.data.objects.new(name, m); bpy.context.collection.objects.link(ob); return ob
+
+# ---------------------------------------------------------------- materials
+def material(name, base, rough, coat=0., sss=0., bump=None, metal=0., spec=.5, attr=None, vary=None, crad=(1, .45, .2), sscale=.06, trans=0.):
+    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; N, L = t.nodes, t.links
+    b = next(n for n in N if n.type == 'BSDF_PRINCIPLED'); I = b.inputs
+    I['Base Color'].default_value = (*base, 1); I['Roughness'].default_value = rough; I['Metallic'].default_value = metal
+    I['Coat Weight'].default_value = coat; I['Coat Roughness'].default_value = .05; I['Specular IOR Level'].default_value = spec
+    I['Subsurface Weight'].default_value = sss; I['Subsurface Radius'].default_value = crad; I['Subsurface Scale'].default_value = sscale
+    I['Transmission Weight'].default_value = trans
+    co = N.new('ShaderNodeTexCoord').outputs['Object']; col = None
+    if attr:
+        a = N.new('ShaderNodeAttribute'); a.attribute_name = attr; col = a.outputs['Color']
+    if vary:   # (scale, dark multiplier, light multiplier)
+        n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = vary[0]; n.inputs['Detail'].default_value = 8; L.new(co, n.inputs['Vector'])
+        r = N.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value = .3; r.inputs['From Max'].default_value = .7
+        r.inputs['To Min'].default_value, r.inputs['To Max'].default_value = vary[1:]; L.new(n.outputs['Fac'], r.inputs['Value'])
+        x = N.new('ShaderNodeVectorMath'); x.operation = 'SCALE'; x.inputs[0].default_value = base
+        if col: L.new(col, x.inputs[0])
+        L.new(r.outputs['Result'], x.inputs['Scale']); col = x.outputs['Vector']
+    if col: L.new(col, I['Base Color'])
+    prev = None
+    for kind, scale, dist in bump or []:
+        n = N.new('ShaderNodeTexVoronoi' if kind == 'v' else 'ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; L.new(co, n.inputs['Vector'])
+        if kind == 'n': n.inputs['Detail'].default_value = 6
+        p = N.new('ShaderNodeBump'); p.inputs['Distance'].default_value = dist; p.inputs['Strength'].default_value = 1
+        L.new(n.outputs[0], p.inputs['Height'])
+        if prev: L.new(prev, p.inputs['Normal'])
+        prev = p.outputs['Normal']
+    if prev: L.new(prev, I['Normal'])
+    return m
+
+# ---------------------------------------------------------------- build
+bpy.ops.wm.read_factory_settings(use_empty=True)
+S = bpy.context.scene; rng = np.random.default_rng(11)
+turn = bpy.data.objects.new('turntable', None); S.collection.objects.link(turn)
+
+NU, NV = 900, 260
+u, v = np.meshgrid(np.arange(NU) / NU * TAU, np.arange(NV) / NV * TAU, indexing='ij')
+D = grid('dough', dough(u, v), True)
+w = (v + math.pi) % TAU - math.pi; mott = waves(71, 40, 16, 8, .6)(u, v)
+line = np.exp(-np.abs((w + .10 + .05 * puff(u, v)) / .17) ** 2.4)                        # pale band where the two fried halves meet
+inner = np.exp(-np.abs((np.abs(w) - math.pi) / .5) ** 2) * .55
+line = np.clip(np.maximum(line, inner) + .05 * mott, 0, 1)[..., None]
+deep = np.clip(.5 + .5 * np.abs(np.sin(v)) + .12 * mott, 0, 1)[..., None]
+gold, brown, pale = np.array([.50, .185, .040]), np.array([.27, .076, .014]), np.array([.80, .50, .20])
+C = (gold + (brown - gold) * deep) * (1 - line) + pale * line
+at = D.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.concatenate([C, np.ones_like(line)], -1).astype('f').ravel())
+D.data.materials.append(material('dough', (.5, .2, .05), .52, coat=.12, sss=.22, attr='Col', vary=(6, .78, 1.28),
+    bump=[('n', 6, .045), ('n', 26, .014), ('n', 120, .005)]))
+
+NS = 220; t = np.linspace(0, 1, NS); s = (1 - np.cos(math.pi * t)) / 2; s = .5 * s + .5 * t
+ug, sg = np.meshgrid(np.arange(NU) / NU * TAU, s, indexing='ij')
+G = grid('glaze', glaze(ug, sg), False)
+smooth = o.flavour in ('chocolate', 'strawberry', 'almond', 'vanilla')
+G.data.materials.append(material('glaze', F['c'], F['r'], coat=F['coat'], sss=F['sss'], crad=(1, .6, .4),
+    vary=(5, .93, 1.07) if smooth else (26, .84, 1.12), bump=[('n', 2.6, .035)] + ([] if smooth else [('n', 60, .004)])))
+
+def crumb(seed, size, squash=.75, rough=.32, cuts=10):
+    import bmesh
+    g = np.random.default_rng(seed); b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=3, radius=1)
+    planes = [(Vector(g.normal(size=3)).normalized(), g.uniform(.28, .72)) for _ in range(cuts)]   # knife cuts
+    k = Vector((1, g.uniform(.6, .95), g.uniform(squash * .7, squash)))
+    for x in b.verts:
+        for n, d in planes:
+            e = x.co.dot(n) - d
+            if e > 0: x.co -= n * e
+        x.co = Vector(x.co[i] * k[i] * (1 + g.normal() * rough * .12) for i in range(3)) * size
+    m = bpy.data.meshes.new('crumb'); b.to_mesh(m); b.free(); return m
+
+def flake(seed, L=.15):     # a sliced almond: thin ivory oval with a brown skin edge
+    g = np.random.default_rng(seed); nr, na = 14, 48; V, Q, col = [], [], []
+    for side in (1, -1):
+        for i in range(nr):
+            r = (i / (nr - 1)) ** .8
+            for j in range(na):
+                a = j / na * TAU; x = math.cos(a); y = math.sin(a) * .56 * (1 - .30 * x)
+                z = side * .0065 * math.sqrt(max(0, 1 - r ** 6)) + .018 * (x * r) ** 2 + .006 * math.sin(3 * r * x + seed)
+                V.append((x * r * L, y * r * L, z)); e = max(0, (r - .90) / .1)
+                col.append([.80 * (1 - e) + .20 * e, .60 * (1 - e) + .075 * e, .34 * (1 - e) + .022 * e, 1])
+        o0 = len(V) - nr * na
+        for i in range(nr - 1):
+            for j in range(na):
+                q = [o0 + i * na + j, o0 + i * na + (j + 1) % na, o0 + (i + 1) * na + (j + 1) % na, o0 + (i + 1) * na + j]; Q.append(q[::-side])
+    m = bpy.data.meshes.new('flake'); m.from_pydata(V, [], Q); m.shade_smooth()
+    m.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.array(col, 'f').ravel()); return m
+
+def leaf(seed):             # torn gold leaf
+    g = np.random.default_rng(seed); n = 15; k = g.uniform(0, TAU, 6); V = []
+    for i in range(n):
+        for j in range(n):
+            x, y = i / (n - 1) * 2 - 1, j / (n - 1) * 2 - 1
+            V.append((x * .085 + .016 * math.sin(5 * y + k[0]), y * .06 + .016 * math.sin(6 * x + k[1]), .012 * math.sin(3 * x + k[2]) * math.cos(4 * y + k[3]) + .004 * math.sin(9 * x + 6 * y + k[4])))
+    m = bpy.data.meshes.new('leaf'); m.from_pydata(V, [], [(i * n + j, i * n + n + j, i * n + n + j + 1, i * n + j + 1) for i in range(n - 1) for j in range(n - 1)]); m.shade_smooth(); return m
+
+def kinds(k):
+    M = material; f = [('n', 18, .010)]
+    if k == 'pistachio':
+        ms = [M('pist%d' % i, c, .6, sss=.2, vary=(11, .75, 1.25), bump=f) for i, c in enumerate([(.33, .37, .075), (.22, .28, .045), (.50, .47, .16), (.17, .070, .050)])]
+        return [(crumb(i, .040 + .006 * (i % 4), .8), ms[[0, 1, 2, 0, 1, 2, 0, 3][i % 8]]) for i in range(32)], (.35, 1.3), .35
+    if k == 'dust': return [(crumb(200 + i, .012), M('dust%d' % (i % 2), [(.40, .45, .11), (.30, .36, .07)][i % 2], .8)) for i in range(8)], (.3, 1.1), .3
+    if k == 'berry':
+        ms = [M('berry%d' % i, c, .62, sss=.2, vary=(20, .7, 1.3), bump=f) for i, c in enumerate([(.46, .018, .028), (.60, .06, .07), (.33, .008, .018)])]
+        return [(crumb(40 + i, .044, .6, .8), ms[i % 3]) for i in range(18)], (.3, 1.3), .3
+    if k == 'berrydust': return [(crumb(220 + i, .012), M('bd%d' % (i % 2), [(.42, .02, .03), (.60, .10, .10)][i % 2], .8)) for i in range(8)], (.3, 1.1), .3
+    if k == 'matcha':
+        ms = [M('mat%d' % i, c, .9, vary=(20, .8, 1.2), bump=f) for i, c in enumerate([(.17, .25, .035), (.72, .66, .46)])]
+        return [(crumb(70 + i, .026, .8, .9), ms[i % 3 == 0]) for i in range(18)], (.25, 1.3), .3
+    if k == 'seed': return [(crumb(90 + i, .0085), M('seed', (.03, .013, .006), .6)) for i in range(6)], (.5, 1.2), -.2
+    if k == 'sugar': return [(crumb(100 + i, .017), M('sugar', (.95, .9, .82), .15, trans=.7)) for i in range(6)], (.5, 1.2), .3
+    if k == 'almond': return [(flake(i), M('almond', (.8, .6, .34), .5, sss=.25, attr='Col', vary=(24, .9, 1.08), bump=[('n', 40, .004)])) for i in range(10)], (.75, 1.15), 0
+    if k == 'gold': return [(leaf(i), M('gold', (.95, .60, .20), .28, metal=1, bump=[('n', 14, .012)])) for i in range(6)], (.6, 1.3), 0
+
+for kind, count, spread in F['top']:
+    protos, (s0, s1), sink = kinds(kind); placed = 0; pts = []
+    for m, mat in protos: m.materials.append(mat)
+    a = rng.uniform(0, TAU, count * 40); q = rng.uniform(.06, .90, count * 40)
+    if spread == 'crescent':               # a hand-scattered sweep over one side that thins out
+        d = np.abs((a - 4.05 + math.pi) % TAU - math.pi); lane = .42 + .10 * np.sin(a * 2)
+        ok = rng.random(len(a)) < np.exp(-(d / .9) ** 4) * np.exp(-((q - lane) / .17) ** 2); a, q = a[ok], q[ok]
+    a, q = a[:count * 3], q[:count * 3]; PP, NN = glaze(a, q), normal(a, q, glaze)
+    for P, n in zip(PP, NN):
+        if placed == count: break
+        n = Vector(n)
+        if kind == 'almond':               # flakes rarely overlap
+            if any((Vector(P) - x).length < .115 for x in pts) and rng.random() > .02: continue
+            pts.append(Vector(P))
+        m, _ = protos[rng.integers(len(protos))]; ob = bpy.data.objects.new(kind, m); S.collection.objects.link(ob); k = rng.uniform(s0, s1)
+        size = max(m.vertices[0].co.length, .01)
+        if kind in ('almond', 'gold'):
+            tilt = Matrix.Rotation(rng.normal() * (.30 if kind == 'almond' else .35), 4, 'X') @ Matrix.Rotation(rng.normal() * .16, 4, 'Y'); up = .014 if kind == 'almond' else .016
+            if kind == 'gold': up += .035
+        else:
+            tilt = Matrix.Rotation(rng.uniform(0, TAU), 4, Vector(rng.normal(size=3)).normalized()); up = size * k * sink + (.02 * rng.random() if kind == 'pistachio' and spread == 'all' else 0)
+        ob.matrix_world = Matrix.Translation(Vector(P) + n * up) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(rng.uniform(0, TAU), 4, 'Z') @ tilt @ Matrix.Scale(k, 4)
+        ob.parent = turn; placed += 1
+D.parent = G.parent = turn
+
+if o.glb:
+    bpy.ops.export_scene.gltf(filepath=o.out, export_draco_mesh_compression_enable=False); sys.exit()
+
+# ---------------------------------------------------------------- studio
+low = min(x.co.z for x in D.data.vertices)
+bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, low + .012)); floor = bpy.context.object; floor.is_shadow_catcher = True; floor.visible_glossy = False
+floor.data.materials.append(material('linen', (.86, .80, .70), .9))
+def light(loc, aim, size, power, col, sy=None):
+    d = bpy.data.lights.new('l', 'AREA'); d.energy = power; d.color = col; d.size = size
+    if sy: d.shape = 'RECTANGLE'; d.size_y = sy
+    ob = bpy.data.objects.new('l', d); S.collection.objects.link(ob); ob.location = loc
+    ob.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); return ob
+light((-3.6, 3.4, 3.7), (0, 0, 0), 2.0, 330, (1, .90, .77), 2.6)       # low morning window, behind and to the left
+light((4.6, .6, 2.2), (0, 0, .1), .7, 60, (1, .84, .66), 3.2)          # warm strip that draws the right edge
+light((-1.5, -5, 3.4), (0, 0, 0), 4, 42, (1, .95, .88)).visible_glossy = False                # white card by the camera
+W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True
+bg = next(n for n in W.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (1, .93, .84, 1); bg.inputs[1].default_value = .42
+
+WT = W.node_tree; lp = WT.nodes.new('ShaderNodeLightPath'); mr = WT.nodes.new('ShaderNodeMapRange')
+mr.inputs['To Min'].default_value = .42; mr.inputs['To Max'].default_value = .07
+WT.links.new(lp.outputs['Is Glossy Ray'], mr.inputs['Value']); WT.links.new(mr.outputs['Result'], bg.inputs[1])
+cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
+loc, aim, lens = {'hero': ((0, -8.6, 5.3), (.10, 0, -.16), 84), 'top': ((0, -3.2, 9.6), (0, 0, 0), 92), 'macro': ((.5, -4.2, 2.3), (.35, -.7, .1), 100)}[o.cam]
+co.location = loc; co.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); cam.lens = lens
+cam.dof.use_dof = True; cam.dof.focus_distance = (Vector((0, -1.0, .3)) - Vector(loc)).length; cam.dof.aperture_fstop = .8 if o.cam != 'macro' else .3
+
+S.render.engine = 'CYCLES'; c = S.cycles; c.device = 'CPU'; c.samples = o.spp; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
+c.adaptive_threshold = .03; c.max_bounces = 7; c.sample_clamp_indirect = 6; c.caustics_reflective = c.caustics_refractive = False
+S.render.film_transparent = True; S.render.use_persistent_data = True
+S.render.resolution_x, S.render.resolution_y = o.size
+S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = .35
+S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'
+def shoot(path, deg):
+    turn.rotation_euler.z = math.radians(deg); S.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True)
+if o.frames:
+    os.makedirs(o.out, exist_ok=True)
+    for i in range(*o.frames):
+        p = os.path.join(o.out, '%03d.png' % i)
+        if not os.path.exists(p): shoot(p, o.angle + 360 * i / o.total)
+else: shoot(o.out, o.angle)
