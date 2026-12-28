@@ -20,11 +20,13 @@ A.add_argument('--cam', default='hero', choices=['hero', 'top', 'macro', 'over',
 A.add_argument('--angle', type=float, default=0)
 A.add_argument('--frames', type=int, nargs=2)
 A.add_argument('--total', type=int, default=60)
-A.add_argument('--topping', default='berry', choices=['slices', 'berry', 'pistachio', 'almond'], help='what covers the drip donut')
+A.add_argument('--topping', default='berry', choices=['slices', 'berry', 'pistachio', 'almond', 'white', 'dark'], help='what covers the drip donut')
 A.add_argument('--even', action='store_true', help='toppings all round, for quarters that can be mixed')
 A.add_argument('--bare', action='store_true', help='no glaze yet')
 A.add_argument('--plain', action='store_true', help='glaze only')
 A.add_argument('--only-toppings', action='store_true', help='toppings alone, to lay over another glaze')
+A.add_argument('--still', action='store_true', help='drip view: nothing in the air, for layers that will be animated')
+A.add_argument('--bite', action='store_true', help='one bite taken out of the upper right')
 A.add_argument('--glb', action='store_true', help='export the model instead of rendering')
 o = A.parse_args()
 TAU = math.tau
@@ -40,6 +42,7 @@ FLAVOURS = {
 }
 FLAVOURS['drip'] = dict(c=(.80, .15, .235), r=.10, coat=1, sss=.2, t=.080, top={
     'slices': [('slice', 30, 'all'), ('white', 420, 'all'), ('berrydust', 700, 'all')], 'berry': [('berry', 1900, 'all'), ('white', 300, 'all'), ('berrydust', 2600, 'all')],
+    'white': [('white', 1500, 'all'), ('whitedust', 900, 'all')], 'dark': [('dark', 1500, 'all'), ('darkdust', 1500, 'all')],
     'pistachio': [('pistachio', 1900, 'all'), ('dust', 2600, 'all'), ('berry', 160, 'all')], 'almond': [('almond', 150, 'all'), ('white', 160, 'all'), ('berrydust', 500, 'all')]}[o.topping])
 F = FLAVOURS[o.flavour]
 if o.even: F['top'] = [(k, int(n * 1.7) if w == 'crescent' else n, 'all') for k, n, w in F['top'] if k != 'gold']
@@ -150,7 +153,7 @@ def dripping():     # a closed glaze shell with strands that really leave its ed
             t = i / k; neck = .52 + .48 * math.exp(-t * 7) ; bulb = 1.02 * math.exp(-((1 - t) * L / .085) ** 2)
             A.append((base + g * (t * L) + np.array([1, 0, 0]) * .010 * math.sin(t * 4 + u0), w * max(neck * (1 - .22 * t), bulb)))
         path += A
-    for (x, z, sz) in [(-.02, -3.12, .088), (-.60, -2.66, .066), (.50, -2.42, .052)]:   # drops already falling
+    for (x, z, sz) in [] if o.still else [(-.02, -3.12, .088), (-.60, -2.66, .066), (.50, -2.42, .052)]:   # drops already falling
         c = np.array(TILT.to_3x3().inverted() @ Vector((x, -.62, z))); path += [(c - g * (i * .012), sz * max(.10, 1 - (i / 17) ** 1.25)) for i in range(17)]
     b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=2, radius=1); iv = np.array([x.co[:] for x in b.verts]); it = np.array([[x.index for x in f.verts] for f in b.faces]); b.free()
     c, rad = np.array([x[0] for x in path]), np.array([x[1] for x in path]); V = (c[:, None] + iv[None] * rad[:, None, None]).reshape(-1, 3); T = (it[None] + np.arange(len(c))[:, None, None] * len(iv)).reshape(-1, 3)
@@ -231,6 +234,10 @@ def kinds(k):
     if k == 'mesis':                     # sugar strands: short rounded rods in six colours
         ms = [M('mesis%d' % i, c, .30, sss=.15, coat=.35) for i, c in enumerate([(.86, .80, .68), (.92, .50, .035), (.86, .17, .035), (.70, .012, .045), (.055, .36, .33), (.20, .40, .065), (.36, .11, .42)])]
         return [(strand(i), ms[i % 7]) for i in range(28)], (.88, 1.12), 0
+    if k == 'dark':
+        ms = [M('dark%d' % i, c, .45, coat=.15, bump=f) for i, c in enumerate([(.045, .016, .007), (.022, .008, .004), (.085, .032, .014)])]
+        return [(crumb(400 + i, .040 + .008 * (i % 3), .5, .5, 13), ms[i % 3]) for i in range(20)], (.35, 1.35), .3
+    if k in ('whitedust', 'darkdust'): return [(crumb(440 + i, .012), M(k, (.90, .80, .62) if k == 'whitedust' else (.05, .018, .008), .7)) for i in range(8)], (.3, 1.1), .3
     if k == 'dust': return [(crumb(200 + i, .012), M('dust%d' % (i % 2), [(.40, .45, .11), (.30, .36, .07)][i % 2], .8)) for i in range(8)], (.3, 1.1), .3
     if k == 'berry':
         ms = [M('berry%d' % i, c, .62, sss=.2, vary=(20, .7, 1.3), bump=f) for i, c in enumerate([(.46, .018, .028), (.60, .06, .07), (.33, .008, .018)])]
@@ -276,7 +283,7 @@ for kind, count, spread in F['top']:
         ob.matrix_world = Matrix.Translation(Vector(P) + n * up) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(rng.uniform(0, TAU), 4, 'Z') @ tilt @ Matrix.Scale(k, 4)
         ob.parent = turn; placed += 1
 D.parent = G.parent = turn; G.hide_render = o.bare
-if DRIP:      # toppings that have let go
+if DRIP and not o.still:      # toppings that have let go
     pool = [(m, a, k) for k, n in {'slices': (('slice', 8), ('white', 12)), 'berry': (('berry', 18), ('white', 5)), 'pistachio': (('pistachio', 30), ('berry', 5)), 'almond': (('almond', 10), ('white', 6), ('berry', 5))}[o.topping] for m, a in kinds(k)[0][:n]]
     for m, a, k in pool:
         if not m.materials: m.materials.append(a)
@@ -285,6 +292,27 @@ if DRIP:      # toppings that have let go
         m, a, k = pool[rng.integers(len(pool))]; ob = bpy.data.objects.new('loose', m); S.collection.objects.link(ob); x = rng.normal() * 2.2; near = rng.random() < .16
         z = -.7 - abs(rng.normal()) * 1.5 if rng.random() < .66 else rng.uniform(-.4, 2.2); x += np.sign(x) * (.9 if z > -.9 else 0)
         ob.matrix_world = Matrix.Translation((x, rng.uniform(-3.4, -2.2) if near else rng.uniform(-1.5, .9), z)) @ Matrix.Rotation(rng.uniform(0, TAU), 4, Vector(rng.normal(size=3)).normalized()) @ Matrix.Scale(rng.uniform(.8, 1.7) * (.62 if k in ('almond', 'slice') else 1) * (.55 if k == 'gold' else 1), 4)
+if o.bite:      # a big clean bite, right through to the hole: even tooth marks, soft crumb inside
+    AT = math.radians(10); q = np.random.default_rng(2); C0 = Matrix.Rotation(AT, 4, 'Z') @ Vector((1.12, 0, 0)); teeth = [(C0.copy(), .70)]
+    for i in range(12):
+        a = AT + i * TAU / 12 + q.uniform(-.03, .03); teeth.append((C0 + Vector((math.cos(a), math.sin(a), 0)) * .62, .245 * q.uniform(.95, 1.05)))
+    import bmesh
+    M_IN = material('crumb', (.90, .62, .27), .85, sss=.45, sscale=.05, vary=(7, .80, 1.18), bump=[('v', 11, .060), ('v', 27, .030), ('n', 60, .012)])
+    b = bmesh.new()
+    for c, R in teeth:      # tall rounded columns, leaning a little so the cut face catches light
+        g = bmesh.ops.create_cone(b, segments=48, radius1=R, radius2=R, depth=2.0, cap_ends=True)['verts']
+        for x in g: z = x.co.z; x.co = C0 + (Vector((x.co.x, x.co.y, 0)) + c - C0) * (1 + (z - .42) * .24) + Vector((0, 0, z))      # narrower underneath, so the crumb faces the light
+    m = bpy.data.meshes.new('bite'); b.to_mesh(m); b.free(); K = bpy.data.objects.new('bite', m); S.collection.objects.link(K); K.data.materials.append(M_IN)
+    k = K.modifiers.new('fuse', 'REMESH'); k.mode = 'VOXEL'; k.voxel_size = .02
+    k = K.modifiers.new('melt', 'SMOOTH'); k.iterations = 5
+    tx = bpy.data.textures.new('tear', 'CLOUDS'); tx.noise_scale = .10; tx.noise_depth = 3
+    k = K.modifiers.new('tear', 'DISPLACE'); k.texture = tx; k.strength = .045; k.mid_level = .5
+    K.hide_render = True; K.parent = turn
+    for ob in (D, G):
+        k = ob.modifiers.new('bite', 'BOOLEAN'); k.operation = 'DIFFERENCE'; k.solver = 'EXACT'; k.object = K; k.material_mode = 'TRANSFER' if ob is D else 'INDEX'
+    for ob in [x for x in S.collection.objects if x.parent == turn and x not in (D, G, K)]:
+        p = ob.matrix_world.translation
+        if any((Vector((p.x, p.y, 0)) - Vector((c.x, c.y, 0))).length < R * 1.08 + .015 for c, R in teeth): bpy.data.objects.remove(ob)
 if o.only_toppings: D.is_holdout = G.is_holdout = True
 
 if o.glb:

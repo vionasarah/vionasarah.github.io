@@ -1,10 +1,11 @@
 import { mixer } from './mix.js';
 import { boxer } from './box.js';
+import { intro } from './intro.js';
 
 const $ = s => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mixv = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t), seg = (s, a, b) => clamp((s - a) / (b - a));
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-const el = Object.fromEntries(['star', 'scene', 'ear', 'head', 'earGrab', 'millbox', 'wheel', 'wheelGrab', 'bowl', 'bowlFlour', 'bowlDough', 'egg', 'butter', 'milk', 'ball', 'slab', 'slabWhole', 'slabCut', 'ring', 'cutter', 'cutGrab', 'pan', 'panRaw', 'panGold', 'panGrab', 'glaze', 'pour', 'fried', 'glazed', 'crumbs', 'after', 'stage', 'flour'].map(k => [k, $('#' + k)]));
+const el = Object.fromEntries(['star', 'scene', 'ear', 'head', 'earGrab', 'millbox', 'wheel', 'wheelGrab', 'bowl', 'bowlFlour', 'bowlDough', 'egg', 'butter', 'milk', 'ball', 'slab', 'slabWhole', 'slabCut', 'ring', 'cutter', 'cutGrab', 'pan', 'panRaw', 'panGold', 'panGrab', 'glaze', 'fried', 'stage', 'flour'].map(k => [k, $('#' + k)]));
 const say = { field: $('#field'), mill: $('#mill'), dough: $('#dough') };
 const set = (e, t, o) => { e.style.transform = t; if (o !== undefined) { e.style.opacity = o; e.style.visibility = o <= 0 ? 'hidden' : 'visible' } };
 const show = (e, o) => { e.style.opacity = o; e.style.visibility = o <= 0 ? 'hidden' : 'visible' };
@@ -18,7 +19,6 @@ let V, G, T;
 const box = e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, w: r.width, h: r.height } };
 const spot = (b, fx, fy) => ({ x: b.x + b.w * fx, y: b.y + b.h * fy });
 function layout() {
-  el.glaze.style.transform = el.after.style.transform = '';      // measured where they rest
   V = innerHeight; const W = document.documentElement.clientWidth, tall = matchMedia('(max-width:820px),(max-aspect-ratio:1/1)').matches;
   const sc = box(el.scene), iw = tall ? 1080 : 2000, ih = tall ? 1920 : 1250, k = Math.max(sc.w / iw, sc.h / ih), f = box(say.field);
   const ex = tall ? { x: .47, base: .556, len: .60, sky: 300 / 1600 } : { x: .722, base: .677, len: .82, sky: 300 / 1125 };   // where the ear stands in its picture
@@ -33,9 +33,8 @@ function layout() {
   G = { W, tall, f, ear: { x: e.x + ex.x * e.w, y: e.y - up + mid * H, len: ex.len * e.h }, mouth: spot(mill, .43, .13), chute: spot(mill, .43, .945), hub: spot(mill, .7404, .5704), mill, bowl, mound: spot(bowl, .472, .43), slab, cut: spot(slab, .5, .505), pan, oil: spot(pan, .5, .462), glaze, plate: spot(glaze, .5, .5), stage, mid: spot(stage, .5, .5), dough: box(say.dough) };
   /* The timetable, in scroll pixels: "when this point stands at that height of the screen". */
   const at = (p, h) => p.y - h * V; let last = -1e9; const run = (...n) => n.map(x => last = Math.round(Math.max(last + 40, x)));
-  const [e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, p1, g1, p2, k0, k1, m0, m1] = run(f.y + .12 * V, at(G.mouth, .4), at(G.mound, .72), at(G.mound, .62), at(G.mound, .44), at(G.mound, .37), at(G.mound, .33), at(G.cut, .74), at(G.cut, .64), at(G.cut, .5), at(G.cut, .46), at(G.oil, .56), at(G.oil, .5), at(G.oil, .4), at(G.oil, .34), at(G.plate, .62), at(G.plate, .5) + .12 * V, at(G.plate, .5) + .28 * V, at(G.plate, .5) + .32 * V, at(G.plate, .5) + .33 * V, at(G.plate, .5) + .54 * V, at(G.plate, .5) + .60 * V, at(G.mid, .52));
-  G.h0 = at(G.plate, .5); G.hold = .56 * V;      // the plate waits on screen for this long: bare, glazed, then topped
-  T = { e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, p1, g1, p2, k0, k1, m0, m1 };
+  const [e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, m0, m1] = run(f.y + .12 * V, at(G.mouth, .4), at(G.mound, .72), at(G.mound, .62), at(G.mound, .44), at(G.mound, .37), at(G.mound, .33), at(G.cut, .74), at(G.cut, .64), at(G.cut, .5), at(G.cut, .46), at(G.oil, .56), at(G.oil, .5), at(G.oil, .4), at(G.oil, .34), at(G.plate, .62), at(G.plate, .36), at(G.mid, .52));
+  T = { e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, m0, m1 };
   const c = el.flour, top = G.chute.y - 10, h = Math.max(60, G.mound.y - top + 30); G.fx = Math.min(G.chute.x, G.mound.x) - 130; G.fw = Math.abs(G.chute.x - G.mound.x) + 260; G.ft = top; G.fh = h;
   Object.assign(c.style, { left: G.fx + 'px', top: top + 'px', width: G.fw + 'px', height: h + 'px' }); c.width = G.fw; c.height = h;
   draw();
@@ -80,15 +79,11 @@ function draw() {
   show(el.panRaw, inOil && flip === 0 ? 1 : 0); if (s < t.r0) did.flip = 0;
   const o = seg(s, t.q0, t.q1), fk = (.187 * G.pan.w) / (.37 * G.glaze.w), fp = carry(G.oil, G.plate, o, G.tall ? 0 : .06 * V), up = air && flip >= .5;
   show(el.panGold, inOil && flip === 1 && o === 0 ? 1 : 0);
-  set(el.fried, up ? `translate3d(${G.oil.x - G.plate.x}px,${G.oil.y - G.plate.y + hop}px,0) scale(${fk},${fk * flat})` : `translate3d(${fp.x - G.plate.x}px,${fp.y - G.plate.y}px,0) scale(${mixv(fk, 1, ease(o))})`, up || o > 0 ? 1 - seg(s, t.g1, t.g1 + 8) : 0);
+  set(el.fried, up ? `translate3d(${G.oil.x - G.plate.x}px,${G.oil.y - G.plate.y + hop}px,0) scale(${fk},${fk * flat})` : `translate3d(${fp.x - G.plate.x}px,${fp.y - G.plate.y}px,0) scale(${mixv(fk, 1, ease(o))})`, up || (o > 0 && s < t.m0) ? 1 : 0);
 
-  // strawberry glaze, then the crumbs. Until then the donut keeps its own fried colour.
-  const stay = clamp(s - G.h0, 0, G.hold); el.glaze.style.transform = el.after.style.transform = `translate3d(0,${stay}px,0)`; const plate = { x: G.plate.x, y: G.plate.y + stay };
-  const down = seg(s, t.p1 - .06 * V, t.p1), off = seg(s, t.g1, t.p2), c = seg(s, t.p1 - .01 * V, t.g1);
-  el.pour.style.clipPath = `inset(${ease(off) * 100}% 0 ${(1 - ease(down)) * 100}% 0)`; el.pour.style.opacity = down > 0 && off < 1 ? 1 : 0;
-  const m = seg(s, t.m0, t.m1), mp = carry(plate, G.mid, clamp(m / .8), 0), tip = 1 + .30 * seg(m, .55, .95), mk = (.377 * G.stage.w) / (.37 * G.glaze.w);
-  const wet = c < 1 ? `radial-gradient(ellipse ${ease(c) * 74 + 1}% ${ease(c) * 66 + 1}% at 50% 62%,#000 93%,transparent)` : 'none'; el.glazed.style.maskImage = el.glazed.style.webkitMaskImage = wet; const mz = mixv(1, mk, ease(clamp(m / .8))), at = `translate3d(${mp.x - plate.x}px,${mp.y - plate.y}px,0) scale(${mz},${mz * tip})`, left = 1 - seg(m, .82, .98); set(el.glazed, at, c > 0 ? left : 0);
-  const kr = seg(s, t.k0, t.k1); set(el.crumbs, at, kr > 0 ? left : 0); [...el.crumbs.children].forEach((e, i) => { const u = seg(kr, i * .2, i * .2 + .4); set(e, `translate3d(0,${-(1 - u * u) * .5 * V}px,0) scale(1,${1 + 1.8 * (1 - u)})`, clamp(u * 5)) });
+  // plain and golden, it goes on to the mixer
+  const m = seg(s, t.m0, t.m1), mp = carry(G.plate, G.mid, clamp(m / .8), 0), mz = mixv(1, (.377 * G.stage.w) / (.37 * G.glaze.w), ease(clamp(m / .8))), tip = 1 + .30 * seg(m, .55, .95);
+  if (m > 0) set(el.fried, `translate3d(${mp.x - G.plate.x}px,${mp.y - G.plate.y}px,0) scale(${mz},${mz * tip})`, 1 - seg(m, .82, .98));
   show(el.stage, seg(m, .78, .90));
 }
 const ask = () => { if (!busy) { busy = true; requestAnimationFrame(() => { busy = false; draw() }) } };
@@ -145,5 +140,5 @@ $('#doCut').onclick = press;
 const flipIt = () => { const go = () => { if (did.flip) return; tween(900, t => { did.flip = t }) }; if (scrollY < T.r1) { travel(T.r1 + 4); const t0 = Date.now(), w = setInterval(() => { if (scrollY >= T.r1 || Date.now() - t0 > 1800) { clearInterval(w); go() } }, 60) } else go() };
 el.panGrab.addEventListener('click', flipIt); $('#doFlip').onclick = flipIt;
 
-const counter = boxer(); mixer({ pack: counter.add }); layout();
-window.halm = { did, T: () => T, G: () => G, drag, counter };
+const counter = boxer(), mix = mixer({ pack: counter.add }), opening = intro(); layout();
+window.halm = { mix, opening, did, T: () => T, G: () => G, drag, counter };

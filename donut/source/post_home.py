@@ -8,12 +8,19 @@ def have(n): return os.path.exists(f'{IN}/{n}.png') and os.path.getsize(f'{IN}/{
 def save(i, n, w, q, aq=88): i.resize((w, round(w * i.height / i.width)), Image.LANCZOS).save(f'{OUT}/{n}.webp', quality=q, alpha_quality=aq, method=6)
 raw = lambda n: Image.open(f'{IN}/{n}.png').convert('RGBA')
 
-if have('crumbs'):      # the crumbs land in four falls: every little patch belongs to one of them
-    w, h = 1000, 833; a = np.array(raw('crumbs').resize((w, h), Image.LANCZOS)); g = np.random.default_rng(4); c = 11; J = g.random((h // c + 4, w // c + 4, 2)); K = g.integers(0, 4, J.shape[:2])
-    yy, xx = np.mgrid[:h, :w]; own = np.zeros((h, w), int); near = np.full((h, w), 1e9)
+for n in ('h-bare', 'h-glaze', 'h-full', 'h-bite'):      # the opening, every state from the same camera
+    if have(n): save(raw(n), n, 1400, 84); save(raw(n), n + '-s', 800, 82)
+def patches(w, h, c, k, seed=4):      # which of k handfuls each little patch belongs to
+    g = np.random.default_rng(seed); J = g.random((h // c + 4, w // c + 4, 2)); K = g.integers(0, k, J.shape[:2]); yy, xx = np.mgrid[:h, :w]; own = np.zeros((h, w), int); near = np.full((h, w), 1e9)
     for dy in range(3):
         for dx in range(3): cy, cx = yy // c + dy, xx // c + dx; d = (xx - (cx - 1 + J[cy, cx, 0]) * c) ** 2 + (yy - (cy - 1 + J[cy, cx, 1]) * c) ** 2; own = np.where(d < near, K[cy, cx], own); near = np.minimum(d, near)
-    for k in range(4): b = a.copy(); b[own != k] = 0; Image.fromarray(b).save(f'{OUT}/crumbs{k}.webp', quality=80, alpha_quality=88, method=6)
+    return own
+def falls(src, out, w, h, c, q):      # crumbs that land in four falls
+    a = np.array(raw(src).resize((w, h), Image.LANCZOS)); own = patches(w, h, c, 4)
+    for k in range(4): b = a.copy(); b[own != k] = 0; Image.fromarray(b).save(f'{OUT}/{out}{k}.webp', quality=q, alpha_quality=85, method=6)
+if have('h-crumbs'):
+    falls('h-crumbs', 'h-crumbs', 900, 900, 10, 76); own = patches(500, 500, 34, 3)
+    for k in range(3): m = np.zeros((500, 500, 4), 'uint8'); m[own == k] = 255; Image.fromarray(m).save(f'{OUT}/toss{k}.webp', lossless=True)
 if have('hero'):
     a = np.array(raw('hero')); h = a.shape[0]; row = a[-1, :, 3] > 8           # drop anything the lower edge cuts through
     if row.any():
