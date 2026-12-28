@@ -1,5 +1,5 @@
 import { pie } from './mix.js';
-const $ = s => document.querySelector(s), MENU = [['drip', 'Chocolate'], ['strawberry', 'Strawberry'], ['matcha', 'Matcha'], ['vanilla', 'Vanilla'], ['pistachio', 'Pistachio'], ['almond', 'Almond']];
+const $ = s => document.querySelector(s), MENU = [['drip', 'Strawberry'], ['chocolate', 'Chocolate'], ['matcha', 'Matcha'], ['vanilla', 'Vanilla'], ['pistachio', 'Pistachio'], ['almond', 'Almond']];
 const COLS = [27.6, 50, 72.4], ROWS = [33.8, 66.2], NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 const make = d => { const e = document.createElement('div'); e.className = 'in'; if (d.plan) e.append(pie(d.plan)); else { const i = new Image(); i.src = `img/over-${d.id}.webp`; i.alt = ''; e.append(i) } return e };
 

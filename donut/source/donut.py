@@ -37,8 +37,7 @@ FLAVOURS = {
  'pistachio':  dict(c=(.46, .47, .17),      r=.26, coat=.35, sss=.25, t=.050, top=[('pistachio', 2600, 'all'), ('dust', 2500, 'all')]),
  'almond':     dict(c=(.40, .165, .045),    r=.17, coat=.7, sss=.2, t=.050, top=[('almond', 120, 'all'), ('sugar', 160, 'all')]),
 }
-FLAVOURS['sugar'] = dict(c=(.86, .76, .60), r=.22, coat=.5, sss=.4, t=.040, top=[])
-FLAVOURS['drip'] = dict(c=(.120, .035, .0118), r=.15, coat=.6, sss=.12, t=.080, top=[('choc', 1150, 'crescent'), ('chocdust', 1500, 'crescent')])
+FLAVOURS['drip'] = dict(c=(.80, .15, .235), r=.10, coat=1, sss=.2, t=.080, top=[('mesis', 900, 'all')])
 F = FLAVOURS[o.flavour]
 if o.even: F['top'] = [(k, int(n * 1.7) if w == 'crescent' else n, 'all') for k, n, w in F['top'] if k != 'gold']
 if o.plain or o.bare: F['top'] = []
@@ -156,7 +155,7 @@ def dripping():     # a closed glaze shell with strands that really leave its ed
     m = ob.modifiers.new('fuse', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = .0115; m.use_smooth_shade = True
     m = ob.modifiers.new('melt', 'SMOOTH'); m.factor = .5; m.iterations = 9; return ob
 G = dripping() if DRIP else grid('glaze', glaze(ug, sg), False)
-smooth = o.flavour in ('drip', 'sugar', 'chocolate', 'strawberry', 'almond', 'vanilla')
+smooth = o.flavour in ('drip', 'chocolate', 'strawberry', 'almond', 'vanilla')
 G.data.materials.append(material('glaze', F['c'], F['r'], coat=F['coat'], sss=F['sss'], crad=(1, .6, .4),
     vary=(5, .93, 1.07) if smooth else (26, .84, 1.12), bump=[('n', 2.2, .010 if DRIP else .035)] + ([] if smooth else [('n', 60, .004)])))
 
@@ -197,15 +196,21 @@ def leaf(seed):             # torn gold leaf
             V.append((x * .085 + .016 * math.sin(5 * y + k[0]), y * .06 + .016 * math.sin(6 * x + k[1]), .012 * math.sin(3 * x + k[2]) * math.cos(4 * y + k[3]) + .004 * math.sin(9 * x + 6 * y + k[4])))
     m = bpy.data.meshes.new('leaf'); m.from_pydata(V, [], [(i * n + j, i * n + n + j, i * n + n + j + 1, i * n + j + 1) for i in range(n - 1) for j in range(n - 1)]); m.shade_smooth(); return m
 
+def strand(seed, L=.078, R=.0205):
+    g = np.random.default_rng(seed); q = np.linspace(-1, 1, 17); L = L * g.uniform(.85, 1.15); bend = g.normal() * .006; V = []
+    for t in q:
+        e = L + R; x = e * math.sin(t * math.pi / 2); rr = R * math.sqrt(max(0, 1 - (max(0, abs(x) - L) / R) ** 2)) + 1e-4
+        V += [(x, rr * math.cos(a) + bend * (x / L) ** 2, rr * math.sin(a)) for a in np.arange(12) / 12 * TAU]
+    m = bpy.data.meshes.new('strand'); m.from_pydata(V, [], [(i * 12 + j, i * 12 + (j + 1) % 12, i * 12 + 12 + (j + 1) % 12, i * 12 + 12 + j) for i in range(16) for j in range(12)]); m.shade_smooth(); return m
+
 def kinds(k):
     M = material; f = [('n', 18, .010)]
     if k == 'pistachio':
         ms = [M('pist%d' % i, c, .6, sss=.2, vary=(11, .75, 1.25), bump=f) for i, c in enumerate([(.33, .37, .075), (.22, .28, .045), (.50, .47, .16), (.17, .070, .050)])]
         return [(crumb(i, .040 + .006 * (i % 4), .8), ms[[0, 1, 2, 0, 1, 2, 0, 3][i % 8]]) for i in range(32)], (.35, 1.3), .35
-    if k == 'choc':
-        ms = [M('choc%d' % i, c, .38, coat=.15, vary=(9, .8, 1.25), bump=f) for i, c in enumerate([(.040, .012, .0048), (.135, .046, .018), (.27, .112, .046)])]
-        return [(crumb(300 + i, .046 + .008 * (i % 4), .55, .3, 14), ms[i % 3]) for i in range(30)], (.35, 1.3), .32
-    if k == 'chocdust': return [(crumb(340 + i, .013), M('cd%d' % (i % 2), [(.05, .016, .006), (.20, .08, .032)][i % 2], .7)) for i in range(8)], (.3, 1.1), .3
+    if k == 'mesis':                     # sugar strands: short rounded rods in six colours
+        ms = [M('mesis%d' % i, c, .30, sss=.15, coat=.35) for i, c in enumerate([(.86, .80, .68), (.92, .50, .035), (.86, .17, .035), (.70, .012, .045), (.055, .36, .33), (.20, .40, .065), (.36, .11, .42)])]
+        return [(strand(i), ms[i % 7]) for i in range(28)], (.88, 1.12), 0
     if k == 'dust': return [(crumb(200 + i, .012), M('dust%d' % (i % 2), [(.40, .45, .11), (.30, .36, .07)][i % 2], .8)) for i in range(8)], (.3, 1.1), .3
     if k == 'berry':
         ms = [M('berry%d' % i, c, .62, sss=.2, vary=(20, .7, 1.3), bump=f) for i, c in enumerate([(.46, .018, .028), (.60, .06, .07), (.33, .008, .018)])]
@@ -230,12 +235,16 @@ for kind, count, spread in F['top']:
     for P, n in zip(PP, NN):
         if placed == count: break
         n = Vector(n)
+        if kind == 'mesis':
+            if any((Vector(P) - x).length < .062 for x in pts): continue
+            pts.append(Vector(P))
         if kind == 'almond':               # flakes rarely overlap
             if any((Vector(P) - x).length < .115 for x in pts) and rng.random() > .02: continue
             pts.append(Vector(P))
         m, _ = protos[rng.integers(len(protos))]; ob = bpy.data.objects.new(kind, m); S.collection.objects.link(ob); k = rng.uniform(s0, s1)
         size = max(m.vertices[0].co.length, .01)
-        if kind in ('almond', 'gold'):
+        if kind == 'mesis': tilt = Matrix.Rotation(rng.normal() * .13, 4, 'Y'); up = .012
+        elif kind in ('almond', 'gold'):
             tilt = Matrix.Rotation(rng.normal() * (.30 if kind == 'almond' else .35), 4, 'X') @ Matrix.Rotation(rng.normal() * .16, 4, 'Y'); up = .014 if kind == 'almond' else .016
             if kind == 'gold': up += .035
         else:
@@ -244,14 +253,14 @@ for kind, count, spread in F['top']:
         ob.parent = turn; placed += 1
 D.parent = G.parent = turn; G.hide_render = o.bare
 if DRIP:      # toppings that have let go
-    pool = [(m, a, k) for k, n in (('choc', 30),) for m, a in kinds(k)[0][:n]]
+    pool = [(m, a, k) for k, n in (('mesis', 28),) for m, a in kinds(k)[0][:n]]
     for m, a, k in pool:
         if not m.materials: m.materials.append(a)
     from bpy_extras.object_utils import world_to_camera_view as see
     for i in range(230):
         m, a, k = pool[rng.integers(len(pool))]; ob = bpy.data.objects.new('loose', m); S.collection.objects.link(ob); x = rng.normal() * 2.2; near = rng.random() < .16
         z = -.7 - abs(rng.normal()) * 1.5 if rng.random() < .66 else rng.uniform(-.4, 2.2); x += np.sign(x) * (.9 if z > -.9 else 0)
-        ob.matrix_world = Matrix.Translation((x, rng.uniform(-3.4, -2.2) if near else rng.uniform(-1.5, .9), z)) @ Matrix.Rotation(rng.uniform(0, TAU), 4, Vector(rng.normal(size=3)).normalized()) @ Matrix.Scale(rng.uniform(.7, 2.5) * (.55 if k == 'gold' else 1), 4)
+        ob.matrix_world = Matrix.Translation((x, rng.uniform(-3.4, -2.2) if near else rng.uniform(-1.5, .9), z)) @ Matrix.Rotation(rng.uniform(0, TAU), 4, Vector(rng.normal(size=3)).normalized()) @ Matrix.Scale(rng.uniform(1.0, 1.7) * (.55 if k == 'gold' else 1), 4)
 if o.only_toppings: D.is_holdout = G.is_holdout = True
 
 if o.glb:

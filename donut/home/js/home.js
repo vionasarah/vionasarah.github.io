@@ -80,7 +80,7 @@ function draw() {
   show(el.panGold, inOil && flip === 1 && o === 0 ? 1 : 0);
   set(el.fried, up ? `translate3d(${G.oil.x - G.plate.x}px,${G.oil.y - G.plate.y + hop}px,0) scale(${fk},${fk * flat})` : `translate3d(${fp.x - G.plate.x}px,${fp.y - G.plate.y}px,0) scale(${mixv(fk, 1, ease(o))})`, up || o > 0 ? 1 - seg(s, t.g1, t.g1 + 8) : 0);
 
-  // chocolate
+  // strawberry glaze
   const down = seg(s, t.q1, t.p1), off = seg(s, t.g1, t.p2), c = seg(s, t.p1 - .01 * V, t.g1);
   el.pour.style.clipPath = `inset(${ease(off) * 100}% 0 ${(1 - ease(down)) * 100}% 0)`; el.pour.style.opacity = down > 0 && off < 1 ? 1 : 0;
   const m = seg(s, t.m0, t.m1), mp = carry(G.plate, G.mid, m, 0), mk = (.377 * G.stage.w) / (.37 * G.glaze.w);

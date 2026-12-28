@@ -136,7 +136,7 @@ elif W in ('ball', 'butter', 'egg'):
         lathe([(0, -.86)] + [(.62 * math.sin(a) * (1 - .13 * math.cos(a)), -.80 * math.cos(a)) for a in np.linspace(.08, math.pi - .08, 60)] + [(0, .86 * .94)], mat('shell', (.72, .42, .25), .55, sss=.15, bump=[(60, .002)], vary=(30, .94, 1.05)), rot=(.5, 'Y'), smooth=0)
 elif W in ('pour', 'milk'):
     size, elev, aim, lens = (500, 1000), 6, (0, 0, 0), 232
-    ganache = mat('ganache', *(((.120, .035, .0118), .13) if W == 'pour' else ((.88, .84, .76), .16)), coat=.7, sss=0 if W == 'pour' else .3); z = np.linspace(2.2, -2.2, 120); a = np.arange(96) / 96 * TAU; wd = .20 + .26 * np.clip((z + 2.2) / 4.4, 0, 1) ** 1.6 + .012 * np.sin(z * 5)
+    ganache = mat('glaze', *(((.80, .15, .235), .10) if W == 'pour' else ((.88, .84, .76), .16)), coat=.7, sss=.25); z = np.linspace(2.2, -2.2, 120); a = np.arange(96) / 96 * TAU; wd = .20 + .26 * np.clip((z + 2.2) / 4.4, 0, 1) ** 1.6 + .012 * np.sin(z * 5)
     V = np.stack([wd[:, None] * np.cos(a) * (1 + .05 * np.cos(5 * a)) + .02 * np.sin(z * 2)[:, None], wd[:, None] * np.sin(a) * .55 * (1 + .10 * np.cos(7 * a)), np.repeat(z[:, None], 96, 1)], -1).reshape(-1, 3); i, j = np.arange(119)[:, None], np.arange(96)[None]
     add(mesh(V, np.stack([i * 96 + j, i * 96 + (j + 1) % 96, (i + 1) * 96 + (j + 1) % 96, (i + 1) * 96 + j], -1).reshape(-1, 4)), ganache)
 elif W == 'box':

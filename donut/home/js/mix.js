@@ -1,6 +1,6 @@
 /* Four quarters. Each holds one glaze and, if wanted, one topping. */
 export const FIN = [
-  { id: 'drip', name: 'Chocolate', kind: 'glaze' }, { id: 'strawberry', name: 'Strawberry', kind: 'glaze' }, { id: 'matcha', name: 'Matcha', kind: 'glaze' }, { id: 'vanilla', name: 'Vanilla', kind: 'glaze' },
+  { id: 'drip', name: 'Strawberry', kind: 'glaze' }, { id: 'chocolate', name: 'Chocolate', kind: 'glaze' }, { id: 'matcha', name: 'Matcha', kind: 'glaze' }, { id: 'vanilla', name: 'Vanilla', kind: 'glaze' },
   { id: 'pistachio', name: 'Pistachio', kind: 'top' }, { id: 'almond', name: 'Almond', kind: 'top' }];
 const WHERE = ['top right', 'bottom right', 'bottom left', 'top left'], $ = s => document.querySelector(s);
 const wedge = i => { const a = i * 90; return `conic-gradient(from ${a - .6}deg at 50% 50%,transparent 0,#000 1.2deg,#000 90deg,transparent 91.2deg)` };
