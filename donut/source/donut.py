@@ -75,7 +75,11 @@ def normal(u, v, f=dough, e=1e-3):
 drip1, drip2 = waves(21, 9, 9, 0, .5), waves(33, 9, 7, 0, .6)
 def edges(u):
     z = 0 * u; d = drip1(u, z)
-    return .30 - .20 * d - .16 * np.clip(d, 0, None) ** 2, math.pi - .20 + .13 * drip2(u, z)
+    lo, hi = .30 - .20 * d - .16 * np.clip(d, 0, None) ** 2, math.pi - .20 + .13 * drip2(u, z)
+    if DRIP:      # generous: it runs over the near edge until hardly any crust shows, and down the wall of the hole
+        near = np.exp(-(((u - 4.71 + math.pi) % TAU - math.pi) / 1.15) ** 4); wall = np.exp(-(((u - 1.5 + math.pi) % TAU - math.pi) / .95) ** 4)
+        lo = lo * (1 - near) + near * (-.34 - .10 * d); hi = hi + wall * .34
+    return lo, hi
 level = waves(44, 10, 5, 3)
 def glaze(u, s, lift=0.):
     lo, hi = edges(u); v = lo + (hi - lo) * s; q = np.abs(2 * s - 1)
@@ -146,24 +150,24 @@ def dripping():     # a closed glaze shell with strands that really leave its ed
     top = glaze(ug, sg); lo, hi = edges(ug); under = dough(ug, lo + (hi - lo) * sg) - normal(ug, lo + (hi - lo) * sg) * .035
     ob = grid('glaze', np.concatenate([top, under[:, ::-1]], 1), True)
     g = np.array(TILT.to_3x3().inverted() @ Vector((0, 0, -1))); q = np.random.default_rng(6); path = []
-    if o.still or o.film: outer, inner_ = [(3.55, .03), (3.98, .12), (4.20, .02), (4.62, .16), (5.05, .06), (5.50, .14), (5.72, .02)], []
-    else: outer, inner_ = [(3.55, .14), (3.90, .42), (4.16, .92), (4.44, .22), (4.70, 1.42), (4.95, .34), (5.16, .74), (5.42, .16), (5.72, .30)], [(1.15, .10), (1.50, .34), (1.86, .16)]
+    outer = [(3.44, .12), (3.68, .38), (3.95, .16), (4.08, .82), (4.32, .24), (4.46, .56), (4.59, .30), (4.73, 1.42), (4.86, .34), (4.98, .16), (5.10, .98), (5.24, .30), (5.42, .66), (5.54, .20), (5.67, .36), (5.82, .42)]
+    inner_ = [(1.08, .10), (1.38, .30), (1.66, .16), (1.95, .22)]
     for (u0, L), side in [(d, 0) for d in outer] + [(d, 1) for d in inner_]:
-        lo, hi = (float(x[0]) for x in edges(np.array([u0]))); vs = np.linspace(lo + .30, lo - 1.7, 120) if not side else np.linspace(hi - .30, hi + 1.4, 120)
-        P, n = dough(np.full(120, u0), vs), normal(np.full(120, u0), vs); end = int(np.argmax(n @ g)); P = P + n * .030
-        w = q.uniform(.85, 1.15) * (.074 + .020 * min(L, 1.2)); m = max(3, end); A = [(P[i], w * (1.55 - .55 * i / m) * min(1, .55 + i / 26)) for i in range(0, m, 2)]
-        base = P[m - 1]; k = int(L / .010); LIPS.append((base + g * L, w, side))
+        lo, hi = (float(x[0]) for x in edges(np.array([u0]))); vs = np.linspace(q.uniform(.30, .60), -1.5, 120) if not side else np.linspace(hi - .30, hi + 1.4, 120)
+        P, n = dough(np.full(120, u0), vs), normal(np.full(120, u0), vs); end = int(np.argmax(n @ g)); m = max(3, end); sink = np.clip(np.arange(120) / m, 0, 1) ** .8; P = P + n * (-.075 + .110 * sink)[:, None]      # it rises out of the glaze instead of sitting on it
+        w = q.uniform(.92, 1.10) * (.080 + .046 * min(L, .8) ** .7) if not side else .082; A = [(P[i], w * (1.50 - .42 * i / m) * min(1, .45 + i / 22)) for i in range(0, m, 2)]
+        base = P[m - 1]; k = int(L / .010); LIPS.append((base + g * L, w, side, base, L, n[m - 1]))
         for i in range(k):
-            t = i / k; neck = .52 + .48 * math.exp(-t * 7) ; bulb = 1.02 * math.exp(-((1 - t) * L / .085) ** 2)
+            t = i / k; neck = .46 + .66 * math.exp(-t * L / .13); bulb = 1.02 * math.exp(-((1 - t) * L / .085) ** 2)
             A.append((base + g * (t * L) + np.array([1, 0, 0]) * .010 * math.sin(t * 4 + u0), w * max(neck * (1 - .22 * t), bulb)))
         path += A
-    for (x, z, sz) in [] if o.still or o.film else [(-.02, -3.12, .088), (-.60, -2.66, .066), (.50, -2.42, .052)]:   # drops already falling
+    for (x, z, sz) in [] if o.still or o.film or o.cap else [(-.02, -3.12, .088), (-.60, -2.66, .066), (.50, -2.42, .052)]:   # drops already falling
         c = np.array(TILT.to_3x3().inverted() @ Vector((x, -.62, z))); path += [(c - g * (i * .012), sz * max(.10, 1 - (i / 17) ** 1.25)) for i in range(17)]
     b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=2, radius=1); iv = np.array([x.co[:] for x in b.verts]); it = np.array([[x.index for x in f.verts] for f in b.faces]); b.free()
     c, rad = np.array([x[0] for x in path]), np.array([x[1] for x in path]); V = (c[:, None] + iv[None] * rad[:, None, None]).reshape(-1, 3); T = (it[None] + np.arange(len(c))[:, None, None] * len(iv)).reshape(-1, 3)
     n0 = len(ob.data.vertices); m = bpy.data.meshes.new('glaze'); m.from_pydata([x.co[:] for x in ob.data.vertices] + V.tolist(), [], [tuple(f.vertices) for f in ob.data.polygons] + (T + n0).tolist()); ob.data = m; bpy.context.view_layer.objects.active = ob; ob.select_set(True)
     m = ob.modifiers.new('fuse', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = .0115; m.use_smooth_shade = True
-    m = ob.modifiers.new('melt', 'SMOOTH'); m.factor = .5; m.iterations = 9; return ob
+    m = ob.modifiers.new('melt', 'SMOOTH'); m.factor = .5; m.iterations = 15; return ob
 G = dripping() if DRIP else grid('glaze', glaze(ug, sg), False)
 smooth = o.flavour in ('drip', 'chocolate', 'strawberry', 'almond', 'vanilla')
 G.data.materials.append(material('glaze', F['c'], F['r'], coat=F['coat'], sss=F['sss'], crad=(1, .6, .4),
@@ -371,7 +375,12 @@ def film(frames):
     R0 = float(np.hypot(D_P[..., 0], D_P[..., 1]).max() + np.hypot(D_P[..., 0], D_P[..., 1]).min()) / 2; a = float(D_P[..., 2].max() - D_P[..., 2].min()) / 2
     uu, q = np.arctan2(P[:, 1], P[:, 0]) % TAU, np.hypot(P[:, 0], P[:, 1]) - R0; vv = np.arctan2(P[:, 2], q); nn = normal(uu, vv); base = dough(uu, vv) - nn * .05
     U0, V0 = math.pi / 2, 1.45; du = (uu - U0 + math.pi) % TAU - math.pi; dv = (vv - V0 + math.pi) % TAU - math.pi
-    d = np.sqrt((R0 * du * .86) ** 2 + (a * dv * 1.15) ** 2) + .24 * waves(5, 6, 5, 0, .3)(uu, 0 * uu) + .10 * waves(8, 11, 9, 2, .4)(uu, vv); d -= d.min(); far = float(d.max()) + .25
+    down = np.array(TILT.to_3x3().inverted() @ Vector((0, 0, -1))); hangs = []      # which points hang from which lip, and how far down
+    for tip, w, side, root, L, out in LIPS:
+        rel = P - root; along = rel @ down; off = np.linalg.norm(rel - along[:, None] * down, axis=1); own = np.where((along > 0) & (along < L + .16) & (off < w * 1.5))[0]; hangs.append((own, along[own], P[own].copy(), root, L, out))
+    d = np.sqrt((R0 * du * .86) ** 2 + (a * dv * 1.15) ** 2) + .24 * waves(5, 6, 5, 0, .3)(uu, 0 * uu) + .10 * waves(8, 11, 9, 2, .4)(uu, vv); d -= d.min()
+    for own, along, *_ in hangs: d[own] = np.median(d[own][along < .06])
+    far = float(d.max()) + .25
     hit = np.array(dough(np.array([U0]), np.array([V0]))[0]) @ T3.T; g = np.random.default_rng(4)
     bits = [x for x in S.collection.objects if x.parent == turn and x not in (D, G)]; fall = []
     for x in bits: M = x.matrix_world.copy(); x.parent = None; x.matrix_world = M; fall.append([x, M, 2.25 + 1.95 * g.beta(1.5, 1.7), Vector(g.normal(size=3)).normalized(), g.uniform(3, 9), False])
@@ -384,10 +393,15 @@ def film(frames):
     for i in frames:
         path = os.path.join(o.out, '%03d.png' % i)
         if os.path.exists(path): continue
-        t = i / 20; k = min(1, t / 3.0); run = .42 + (far - .42) * (1 - (1 - k) ** 1.55); on = 1 - np.clip((t - 1.75) / .45, 0, 1)
+        t = i / 20; k = min(1, t / 2.8); run = .42 + (far - .42) * (1 - (1 - k) ** 1.55); on = 1 - np.clip((t - 1.75) / .45, 0, 1)
         x = (run - d) / .17; h = np.sqrt(np.clip(x, 0, 1) * (2 - np.clip(x, 0, 1))); lip = np.exp(-((x - .9) / .75) ** 2) * (x > 0) * .034 * (1 - k ** 5)
         mound = .085 * np.exp(-(d / .26) ** 2) * on + .012 * np.sin(d * 16 - t * 15) * np.exp(-d / .33) * on * (d < 1.2)
-        me.vertices.foreach_set('co', (base + (P - base) * h[:, None] + nn * (lip + mound * h)[:, None]).astype('f').ravel()); me.update()
+        Q = base + (P - base) * h[:, None] + nn * (lip + mound * h)[:, None]
+        for j, (own, along, P0, root, L, out) in enumerate(hangs):      # a strand is let down from its lip: slow to start, the end keeps its bead, the thread behind it stretches
+            at = 2.8 * (1 - max(0, 1 - (d[own[0]] + .3 - .42) / (far - .42)) ** (1 / 1.55)); u = np.clip((t - at - .08 * (j % 3)) / min(5.45 - at, 1.5 + 1.1 * L), 0, 1); u = u * u * (3 - 2 * u); u = 1 - (1 - u) ** 1.25; l = L * u; bead = min(.17, L * .6)
+            now = np.where(along > L - bead, along - (L - l), along * max(0, l - bead) / max(1e-6, L - bead)); seen = min(1, h[own[0]]); now = np.where(now < 0, now * .2, now)
+            Q[own] = root - out * .16 * (1 - seen) + (P0 - root - along[:, None] * down) * (seen * (.80 + .20 * u)) + now[:, None] * down * seen
+        me.vertices.foreach_set('co', Q.astype('f').ravel()); me.update()
         # the stream: a rope of cream, thinning as it ends, its tail falling last
         z = np.concatenate([np.linspace(-.30, .5, 30), np.linspace(.53, 6.2, 90)]); tail = 6.2 - max(0, t - 1.75) ** 2 * 11 - max(0, t - 1.75) * 4; V = []; hide = tail < .12
         thin = 1 - .55 * np.clip((t - 1.5) / .8, 0, 1)
@@ -408,7 +422,7 @@ def film(frames):
 if o.cap:
     from bpy_extras.object_utils import world_to_camera_view as see
     S.render.resolution_x = S.render.resolution_y = 1000; bpy.context.view_layer.update(); at = lambda p: see(S, co, p)
-    for b, w, side in LIPS: p = TILT @ Vector(b); a = at(p); print('LIP %.4f %.4f %.4f' % (a.x, 1 - a.y, abs(at(p + Vector((w, 0, 0))).x - a.x)))
+    for b, w, side, *_ in LIPS: p = TILT @ Vector(b); a = at(p); print('LIP %.4f %.4f %.4f' % (a.x, 1 - a.y, abs(at(p + Vector((w, 0, 0))).x - a.x)))
     for x in list(S.collection.objects):
         if x.type == 'MESH': x.hide_render = True
     bpy.ops.mesh.primitive_uv_sphere_add(segments=128, ring_count=64, radius=.35, location=(0, -1.1, -1.1)); b = bpy.context.object; bpy.ops.object.shade_smooth(); b.data.materials.append(G.data.materials[0])

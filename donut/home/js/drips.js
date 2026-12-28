@@ -19,7 +19,7 @@ class Drip {
     }
     this.feed += this.rate * dt; if (this.feed > .05) { vol.push(this.feed); h.push(this.feed / Math.PI); this.feed = 0 }
     if (thin < PART && !this.snap) {      // it parts: the end falls, the stub springs back and slowly fills again
-      const top = h.slice(at).reduce((a, b) => a + b, 0), len = h.slice(0, at).reduce((a, b) => a + b, 0); this.fell.push({ y: top + len, v: 5, h: h.splice(0, at), vol: vol.splice(0, at) }); this.snap = .5; this.rate = rand(.28, .62);
+      const top = h.slice(at).reduce((a, b) => a + b, 0), len = h.slice(0, at).reduce((a, b) => a + b, 0); this.fell.push({ y: top + len, v: 5, h: h.splice(0, at), vol: vol.splice(0, at) }); this.snap = .5; this.rate = rand(.4, .95);
     }
   }
   bodies() { return [{ end: this.wait > 0 ? 0 : this.h.reduce((a, b) => a + b, 0), h: this.h, vol: this.vol, root: true }, ...this.fell.map(f => ({ end: f.y, h: f.h, vol: f.vol }))].filter(b => b.end) }
@@ -47,8 +47,9 @@ class Drip {
    behind it, so they are painted twice, once in the hole and once on the sheet behind the donut. */
 export function dripping(front, back, cap) {
   const F = front.getContext('2d'), B = back.getContext('2d'), HOLE = [.501, .3775, .0835, .0615];
-  const outer = [[.5142, .7046, .0180, 2.35], [.3287, .6526, .0165, 2.0], [.6492, .6517, .0180, 2.75], [.7437, .5810, .0140, 3.6], [.2436, .5552, .0115, 3.3]].map(([x, y, w, wait], i) => new Drip({ x, y: y - w * .7, w, wait, rate: [2.2, 1.7, 1.1, .6, .4][i] }));
-  const inner = [[.482, .281, .0140, 1.2], [.528, .283, .0100, 3.4]].map(([x, y, w, wait], i) => new Drip({ x, y, w, wait, rate: [2.0, .5][i] })), all = [...outer, ...inner];
+  // x, y and size of the ends of the rendered strands (donut.py --cap prints them), then the wait and how fast each one runs
+  const outer = [[.3514, .8070, .0196, .25, 2.3], [.6614, .8293, .0190, .9, 2.0], [.4632, .7854, .0200, 1.7, 1.8], [.5492, .9552, .0214, 2.6, 1.0], [.7317, .7031, .0190, 1.3, 1.7], [.3203, .6572, .0156, 2.2, 1.4], [.5048, .7338, .0184, 3.4, 1.2], [.6291, .6822, .0156, 4.1, 1.0], [.4201, .7134, .0152, 5.0, .9]].map(([x, y, w, wait, rate]) => new Drip({ x, y: y - w * .7, w, wait, rate }));
+  const inner = [[.4602, .3780, .0130, .6, 1.8], [.5094, .3826, .0130, 2.0, 1.4]].map(([x, y, w, wait, rate]) => new Drip({ x, y: y - w * .7, w, wait, rate })), all = [...outer, ...inner];
   let owed = 0;
   return {
     size(px) { front.width = back.width = px; front.height = back.height = Math.round(px * 1.7) },

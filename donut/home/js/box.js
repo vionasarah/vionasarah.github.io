@@ -1,6 +1,6 @@
 /* One donut at a time: a base drops into the next place, then its topping flies onto it. */
 import { ordering } from './order.js';
-import { BASES, TOPS, pie, swatch, fly, whole, called, calm } from './mix.js';
+import { BASES, TOPS, pie, swatch, fly, whole, called, calm, money, PLAIN, CREAM, TOPPING } from './mix.js';
 const $ = s => document.querySelector(s), COLS = [27.6, 50, 72.4], ROWS = [33.8, 66.2], NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 export function boxer() {
@@ -25,8 +25,8 @@ export function boxer() {
     const clear = await fly(f.id, from, e); if (full[i] === plan) e.replaceChildren(pie(plan)); else clear?.(); slots[i].style.zIndex = '';
   }
   for (const [list, home] of [[BASES, '#boxBases'], [TOPS, '#boxTops']]) list.forEach(f => {
-    const li = document.createElement('li'), b = document.createElement('button'), i = swatch(f); b.className = 'pick is-' + f.kind; b.dataset.id = f.id; b.append(i, Object.assign(document.createElement('span'), { textContent: f.name }));
+    const li = document.createElement('li'), b = document.createElement('button'), i = swatch(f); b.className = 'pick is-' + f.kind; b.dataset.id = f.id; b.append(i, Object.assign(document.createElement('span'), { textContent: f.name })); if (f.kind === 'base') b.append(Object.assign(document.createElement('small'), { textContent: money(f.id === 'bare' ? PLAIN : CREAM) }));
     b.onclick = () => f.kind === 'base' ? add(whole(f.id), i.getBoundingClientRect()) : top(f, i.getBoundingClientRect()); if (f.kind === 'top') tops.push(b); li.append(b); $(home).append(li);
   });
-  empty.onclick = () => { full.forEach((d, i) => d && take(i)) }; count = ordering(full); tell(); return { add, full, get now() { return now } };
+  $('#topCost').textContent = `+ ${money(TOPPING)}`; empty.onclick = () => { full.forEach((d, i) => d && take(i)) }; count = ordering(full); tell(); return { add, full, get now() { return now } };
 }

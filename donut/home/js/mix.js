@@ -6,6 +6,9 @@ const NAME = Object.fromEntries([...BASES, ...TOPS].map(f => [f.id, f.name])), W
 export const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const whole = (base, top = null) => WHERE.map(() => ({ base, top }));
 export const called = plan => { const s = [...new Set(plan.map(q => NAME[q.base] + (q.top ? ' with ' + NAME[q.top].toLowerCase() : '')))]; return s.length > 1 ? 'Your own mix' : s[0] };
+/* Sample prices in dollars, the cents left as xx. A plain donut, one with cream, and what a topping adds. */
+export const PLAIN = 2, CREAM = 3, TOPPING = 1;
+export const money = n => `$${n}.xx`, price = plan => Math.max(...plan.map(q => (q.base === 'bare' ? PLAIN : CREAM) + (q.top ? TOPPING : 0)));
 const same = (plan, k) => plan.every(q => q[k] === plan[0][k]);
 const wedge = i => `conic-gradient(from ${i * 90}deg at 50% 50%,#000 0,#000 90deg,transparent 90deg)`;
 const img = src => { const e = new Image(); e.src = src; e.alt = ''; e.draggable = false; return e }, mask = (e, m) => { e.style.mask = e.style.webkitMask = m; return e };

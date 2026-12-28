@@ -2,7 +2,7 @@
    falling at its end, then the title, then one bite. The drips are alive, see drips.js. show(t) paints any moment. */
 import { dripping } from './drips.js';
 const $ = s => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), seg = (t, a, b) => clamp((t - a) / (b - a)), ease = t => t * t * (3 - 2 * t);
-const root = document.documentElement, FPS = 20, FRAMES = 93, CUT = 4.6, BITE = 6.1, END = 7.4;
+const root = document.documentElement, FPS = 20, FRAMES = 113, CUT = 5.6, BITE = 6.8, END = 8.1;
 
 export function intro() {
   const star = $('#star'), donut = $('#hDonut'), film = $('#hFilm'), full = $('#hFull'), bite = $('#hBite'), piece = $('#hPiece'), air = $('#hAir'), cap = new Image(), bits = new Image(), small = matchMedia('(max-width:820px),(max-aspect-ratio:1/1)').matches;
@@ -29,7 +29,7 @@ export function intro() {
     see(piece, b >= 0 && away < 1 ? 1 - ease(seg(away, .45, 1)) : 0); piece.style.transform = `translate3d(${away * away * 46 + away * 5}%,${-away * 16 + away * away * 6}%,0) rotate(${away * 26}deg)`;
     const float = seg(t, END, END + 2.5), sink = Math.exp(-t * 3.2) * Math.sin(t * 9) * .7;      // it gives a little under the first cream
     donut.style.transform = `translate3d(${tug * 1.5}%,${sink - tug * .9 + Math.sin(t * .9) * .8 * float}%,0) rotate(${tug * 2.4 + Math.sin(t * .62) * .8 * float}deg)`;
-    on('one', t > 3.1); on('two', t > 3.55); on('rest', t > 4.1); on('guide', t > 6.9);
+    on('one', t > 3.1); on('two', t > 3.55); on('rest', t > 4.1); on('guide', t > 7.6);
   }
   function fit() { const r = star.offsetWidth, d = Math.min(2, devicePixelRatio || 1), px = Math.round(r * Math.min(d, small ? 2 : 1.5)); drips.size(px); air.width = Math.round(r * d); air.height = Math.round(air.width * 1.5); film.width = small ? 640 : 800; film.height = film.width * 1.375; shown = -1; drips.paint() }
   function tick(now) {
@@ -37,7 +37,7 @@ export function intro() {
     if (!over) { ask(Math.ceil(t * FPS) + 60); const next = Math.min(FRAMES - 1, Math.ceil((t + dt) * FPS)), hold = (t < CUT && !(ready(shots[next]) && (t > 0 || ready(shots[8])))) || (t < CUT && t + dt >= CUT && !ready(full)) || (t < BITE && t + dt >= BITE && !(ready(bite) && ready(piece)));
       if (hold) waited += dt; else t += dt; if ((dead || waited > 9) && t < CUT) t = CUT + .2;      // a browser without AVIF, or a very slow line: go straight to the finished donut
       if (scrollY > innerHeight * .5) t = Math.max(t, END); if (t > END) { over = true; shots.length = 0 } } else t += dt;
-    if (t < BITE || t > BITE + .1) { if (t > .05) drips.step(dt) } show(t); small ? drips.paint(1.02, .3) : drips.paint();
+    if (t > CUT + .1) { drips.step(dt); small ? drips.paint(1.12, .2) : drips.paint() } show(t);      // the film lets the strands down, from there they are alive
     if (t >= BITE && !burst) { burst = true; if (t < BITE + .3) for (let i = 0; i < 30; i++) { const a = -1.3 + Math.random() * 2.3, v = .15 + Math.random() * .5; motes.push({ x: .70 + Math.random() * .08, y: .27 + Math.random() * .14, u: Math.cos(a) * v, v: Math.sin(a) * v - .2, a: 6 * Math.random(), s: (Math.random() - .5) * 9, k: 2 + Math.floor(Math.random() * 10), z: .006 + Math.random() * .013 }) } }
     flying(dt); if (scrollY < innerHeight * 1.2) raf = requestAnimationFrame(tick);
   }

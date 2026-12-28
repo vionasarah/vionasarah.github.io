@@ -132,7 +132,7 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && !location.hash) { 
     </div>
     <div class="carton" id="carton"><img src="img/box.webp" alt="" width="1500" height="1040"><div id="slots"></div></div>
     <div class="counter">
-      <h3 id="bb">First a base</h3><ul class="tray" id="boxBases" aria-labelledby="bb"></ul><h3 id="bt">Then its topping</h3><ul class="tray" id="boxTops" aria-labelledby="bt"></ul>
+      <h3 id="bb">First a base</h3><ul class="tray" id="boxBases" aria-labelledby="bb"></ul><h3 id="bt">Then its topping <small id="topCost"></small></h3><ul class="tray" id="boxTops" aria-labelledby="bt"></ul>
       <div class="sum"><p id="boxSay" role="status">Six places free.</p><button class="btn" id="orderBox">Order now</button><button class="link" id="empty" hidden>Empty the box</button></div>
     </div>
   </section>
@@ -141,13 +141,14 @@ if (!matchMedia('(prefers-reduced-motion:reduce)').matches && !location.hash) { 
 <footer>
   <div class="plate"><img class="last" src="img/h-full.webp" alt="" width="1400" height="1400" loading="lazy"></div>
   <div class="end"><h2>Six is a good number</h2><p>One of each, and one you keep quiet about.</p><a class="btn light-btn" href="#box">Fill a box</a></div>
-  <div class="foot"><p>Halm. From earth to donut.</p><nav aria-label="Footer"><a href="#field">How it’s made</a><a href="#mix">Mix your own</a><a href="#top">Back to the top</a></nav></div>
+  <div class="foot"><p>Halm. From earth to donut.</p><p>WhatsApp <span class="shop">+1 (212) 555-01xx</span></p><nav aria-label="Footer"><a href="#field">How it’s made</a><a href="#mix">Mix your own</a><a href="#top">Back to the top</a></nav></div>
 </footer>
 <dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
   <h2 id="sheetTitle">Your order</h2>
   <ul id="orderList"></ul>
+  <p class="total"><span>Total</span><strong id="total"></strong></p>
   <label for="who">Your name</label><input id="who" name="name" autocomplete="name" maxlength="60">
-  <p>WhatsApp opens with your order written out. You check it and send it.</p>
+  <p>WhatsApp opens with your order written out. You check it and send it to <span class="shop">+1 (212) 555-01xx</span>.</p>
   <div class="go"><a class="btn" id="send" target="_blank" rel="noopener" href="https://wa.me/">Send on WhatsApp</a><button class="link" id="keep">Keep choosing</button></div>
 </dialog>
 <script type="module" src="js/home.js"></script>
