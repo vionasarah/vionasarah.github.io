@@ -2,6 +2,7 @@
 export const FIN = [
   { id: 'drip', name: 'Strawberry', kind: 'glaze' }, { id: 'chocolate', name: 'Chocolate', kind: 'glaze' }, { id: 'matcha', name: 'Matcha', kind: 'glaze' }, { id: 'vanilla', name: 'Vanilla', kind: 'glaze' },
   { id: 'pistachio', name: 'Pistachio', kind: 'top' }, { id: 'almond', name: 'Almond', kind: 'top' }];
+const NAME = { berry: 'strawberry crumbs', ...Object.fromEntries(FIN.map(f => [f.id, f.name])) };
 const WHERE = ['top right', 'bottom right', 'bottom left', 'top left'], $ = s => document.querySelector(s);
 const wedge = i => { const a = i * 90; return `conic-gradient(from ${a}deg at 50% 50%,#000 0,#000 90deg,transparent 90deg)` };
 const img = (src, alt = '') => { const e = new Image(); e.src = src; e.alt = alt; e.draggable = false; return e };
@@ -18,12 +19,13 @@ export function mixer({ pack }) {
   const base = document.createElement('div'); stage.append(base); const hits = [];
   WHERE.forEach((w, i) => { const b = document.createElement('button'); b.className = 'hit'; b.style[i === 0 || i === 3 ? 'top' : 'bottom'] = '8%'; b.style[i < 2 ? 'right' : 'left'] = '8%'; b.onclick = () => held ? put(i, held) : tell('Pick a finish first, then a quarter.'); stage.append(b); hits.push(b) });
   const tell = t => { say.textContent = t };
-  const name = id => FIN.find(f => f.id === id).name;
+  const name = id => NAME[id];
   const label = () => hits.forEach((b, i) => b.setAttribute('aria-label', `${WHERE[i]} quarter: ${name(plan[i].glaze)}${plan[i].top ? ' with ' + name(plan[i].top) : ''}`));
-  const reset = () => { plan = WHERE.map(() => ({ glaze: 'drip', top: null })); done = false; finish.textContent = 'Finish my donut'; stage.classList.remove('done'); base.replaceChildren(pie(plan)); label(); tell('Pick a finish to begin.') };
+  const reset = () => { plan = WHERE.map(() => ({ glaze: 'drip', top: 'berry' })); done = false; finish.textContent = 'Finish my donut'; stage.classList.remove('done'); base.replaceChildren(pie(plan)); label(); tell('Pick a finish to begin.') };
   async function put(i, f, at) {
     if (done) { done = false; finish.textContent = 'Finish my donut'; stage.classList.remove('done') }
-    if (f.kind === 'glaze') { plan[i].glaze = f.id } else plan[i].top = plan[i].top === f.id ? null : f.id;
+    // the crumbs belong to the strawberry glaze: they come and go with it
+    if (f.kind === 'glaze') { plan[i].glaze = f.id; if (f.id === 'drip') plan[i].top = 'berry'; else if (plan[i].top === 'berry') plan[i].top = null } else plan[i].top = plan[i].top === f.id ? null : f.id;
     const q = base.querySelectorAll('.q')[i], old = [...q.children], add = [img(`img/plain-${plan[i].glaze}.webp`)]; if (plan[i].top) add.push(img(`img/top-${plan[i].top}.webp`));
     label(); tell(`${f.name} ${f.kind === 'top' && !plan[i].top ? 'taken off' : 'on'} the ${WHERE[i]} quarter.`);
     await Promise.all(add.map(e => e.decode().catch(() => { }))); if (!old.every(e => e.isConnected)) return; q.append(...add);
@@ -32,7 +34,7 @@ export function mixer({ pack }) {
   }
   const hold = f => { held = f; shelf.querySelectorAll('.fin').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === f?.id)); if (f) tell(`${f.name} in hand. Now choose a quarter.`) };
   FIN.forEach(f => {
-    const b = document.createElement('button'), pic = `url(img/${f.kind === 'glaze' ? 'plain' : 'over'}-${f.id}.webp)`; b.className = 'fin'; b.dataset.id = f.id; b.setAttribute('aria-pressed', false); b.innerHTML = `<i></i><span>${f.name}</span>`; Object.assign(b.firstChild.style, { backgroundImage: pic, backgroundSize: '380%', backgroundPosition: '24% 62%' });
+    const b = document.createElement('button'), pic = `url(img/${f.kind === 'glaze' && f.id !== 'drip' ? 'plain' : 'over'}-${f.id}.webp)`; b.className = 'fin'; b.dataset.id = f.id; b.setAttribute('aria-pressed', false); b.innerHTML = `<i></i><span>${f.name}</span>`; Object.assign(b.firstChild.style, { backgroundImage: pic, backgroundSize: '380%', backgroundPosition: '24% 62%' });
     b.onclick = e => { if (e.detail === 0 || !b.moved) hold(held === f ? null : f); b.moved = false };
     b.addEventListener('pointerdown', v => {
       if (v.button) return; b.moved = false; b.setPointerCapture(v.pointerId); let g;
