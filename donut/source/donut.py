@@ -16,10 +16,14 @@ A.add_argument('--flavour', default='chocolate')
 A.add_argument('--out', required=True)
 A.add_argument('--size', type=int, nargs=2, default=[700, 600])
 A.add_argument('--spp', type=int, default=48)
-A.add_argument('--cam', default='hero', choices=['hero', 'top', 'macro'])
+A.add_argument('--cam', default='hero', choices=['hero', 'top', 'macro', 'over', 'drip'])
 A.add_argument('--angle', type=float, default=0)
 A.add_argument('--frames', type=int, nargs=2)
 A.add_argument('--total', type=int, default=60)
+A.add_argument('--even', action='store_true', help='toppings all round, for quarters that can be mixed')
+A.add_argument('--bare', action='store_true', help='no glaze yet')
+A.add_argument('--plain', action='store_true', help='glaze only')
+A.add_argument('--only-toppings', action='store_true', help='toppings alone, to lay over another glaze')
 A.add_argument('--glb', action='store_true', help='export the model instead of rendering')
 o = A.parse_args()
 TAU = math.tau
@@ -33,7 +37,13 @@ FLAVOURS = {
  'pistachio':  dict(c=(.46, .47, .17),      r=.26, coat=.35, sss=.25, t=.050, top=[('pistachio', 2600, 'all'), ('dust', 2500, 'all')]),
  'almond':     dict(c=(.40, .165, .045),    r=.17, coat=.7, sss=.2, t=.050, top=[('almond', 120, 'all'), ('sugar', 160, 'all')]),
 }
+FLAVOURS['sugar'] = dict(c=(.86, .76, .60), r=.22, coat=.5, sss=.4, t=.040, top=[])
+FLAVOURS['drip'] = dict(c=(.120, .035, .0118), r=.15, coat=.6, sss=.12, t=.080, top=[('choc', 1150, 'crescent'), ('chocdust', 1500, 'crescent')])
 F = FLAVOURS[o.flavour]
+if o.even: F['top'] = [(k, int(n * 1.7) if w == 'crescent' else n, 'all') for k, n, w in F['top'] if k != 'gold']
+if o.plain or o.bare: F['top'] = []
+DRIP = o.cam == 'drip'
+TILT = Matrix.Rotation(math.radians(-9), 4, 'Y') @ Matrix.Rotation(math.radians(52), 4, 'X') if DRIP else Matrix.Identity(4)
 
 # ---------------------------------------------------------------- shape
 def waves(seed, n, ku, kv, falloff=1.):
@@ -123,10 +133,32 @@ D.data.materials.append(material('dough', (.5, .2, .05), .52, coat=.12, sss=.22,
 
 NS = 220; t = np.linspace(0, 1, NS); s = (1 - np.cos(math.pi * t)) / 2; s = .5 * s + .5 * t
 ug, sg = np.meshgrid(np.arange(NU) / NU * TAU, s, indexing='ij')
-G = grid('glaze', glaze(ug, sg), False)
-smooth = o.flavour in ('chocolate', 'strawberry', 'almond', 'vanilla')
+def dripping():     # a closed glaze shell with strands that really leave its edge, fused into one surface
+    import bmesh
+    top = glaze(ug, sg); lo, hi = edges(ug); under = dough(ug, lo + (hi - lo) * sg) - normal(ug, lo + (hi - lo) * sg) * .035
+    ob = grid('glaze', np.concatenate([top, under[:, ::-1]], 1), True)
+    g = np.array(TILT.to_3x3().inverted() @ Vector((0, 0, -1))); q = np.random.default_rng(6); path = []
+    outer = [(3.55, .14), (3.90, .42), (4.16, .92), (4.44, .22), (4.70, 1.42), (4.95, .34), (5.16, .74), (5.42, .16), (5.72, .30)]
+    for (u0, L), side in [(d, 0) for d in outer] + [((1.15, .10), 1), ((1.50, .34), 1), ((1.86, .16), 1)]:
+        lo, hi = (float(x[0]) for x in edges(np.array([u0]))); vs = np.linspace(lo + .30, lo - 1.7, 120) if not side else np.linspace(hi - .30, hi + 1.4, 120)
+        P, n = dough(np.full(120, u0), vs), normal(np.full(120, u0), vs); end = int(np.argmax(n @ g)); P = P + n * .030
+        w = q.uniform(.85, 1.15) * (.074 + .020 * min(L, 1.2)); m = max(3, end); A = [(P[i], w * (1.55 - .55 * i / m) * min(1, .55 + i / 26)) for i in range(0, m, 2)]
+        base = P[m - 1]; k = int(L / .010)
+        for i in range(k):
+            t = i / k; neck = .52 + .48 * math.exp(-t * 7) ; bulb = 1.02 * math.exp(-((1 - t) * L / .085) ** 2)
+            A.append((base + g * (t * L) + np.array([1, 0, 0]) * .010 * math.sin(t * 4 + u0), w * max(neck * (1 - .22 * t), bulb)))
+        path += A
+    for (x, z, sz) in [(-.02, -3.12, .088), (-.60, -2.66, .066), (.50, -2.42, .052)]:   # drops already falling
+        c = np.array(TILT.to_3x3().inverted() @ Vector((x, -.62, z))); path += [(c - g * (i * .012), sz * max(.10, 1 - (i / 17) ** 1.25)) for i in range(17)]
+    b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=2, radius=1); iv = np.array([x.co[:] for x in b.verts]); it = np.array([[x.index for x in f.verts] for f in b.faces]); b.free()
+    c, rad = np.array([x[0] for x in path]), np.array([x[1] for x in path]); V = (c[:, None] + iv[None] * rad[:, None, None]).reshape(-1, 3); T = (it[None] + np.arange(len(c))[:, None, None] * len(iv)).reshape(-1, 3)
+    n0 = len(ob.data.vertices); m = bpy.data.meshes.new('glaze'); m.from_pydata([x.co[:] for x in ob.data.vertices] + V.tolist(), [], [tuple(f.vertices) for f in ob.data.polygons] + (T + n0).tolist()); ob.data = m; bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+    m = ob.modifiers.new('fuse', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = .0115; m.use_smooth_shade = True
+    m = ob.modifiers.new('melt', 'SMOOTH'); m.factor = .5; m.iterations = 9; return ob
+G = dripping() if DRIP else grid('glaze', glaze(ug, sg), False)
+smooth = o.flavour in ('drip', 'sugar', 'chocolate', 'strawberry', 'almond', 'vanilla')
 G.data.materials.append(material('glaze', F['c'], F['r'], coat=F['coat'], sss=F['sss'], crad=(1, .6, .4),
-    vary=(5, .93, 1.07) if smooth else (26, .84, 1.12), bump=[('n', 2.6, .035)] + ([] if smooth else [('n', 60, .004)])))
+    vary=(5, .93, 1.07) if smooth else (26, .84, 1.12), bump=[('n', 2.2, .010 if DRIP else .035)] + ([] if smooth else [('n', 60, .004)])))
 
 def crumb(seed, size, squash=.75, rough=.32, cuts=10):
     import bmesh
@@ -170,6 +202,10 @@ def kinds(k):
     if k == 'pistachio':
         ms = [M('pist%d' % i, c, .6, sss=.2, vary=(11, .75, 1.25), bump=f) for i, c in enumerate([(.33, .37, .075), (.22, .28, .045), (.50, .47, .16), (.17, .070, .050)])]
         return [(crumb(i, .040 + .006 * (i % 4), .8), ms[[0, 1, 2, 0, 1, 2, 0, 3][i % 8]]) for i in range(32)], (.35, 1.3), .35
+    if k == 'choc':
+        ms = [M('choc%d' % i, c, .38, coat=.15, vary=(9, .8, 1.25), bump=f) for i, c in enumerate([(.040, .012, .0048), (.135, .046, .018), (.27, .112, .046)])]
+        return [(crumb(300 + i, .046 + .008 * (i % 4), .55, .3, 14), ms[i % 3]) for i in range(30)], (.35, 1.3), .32
+    if k == 'chocdust': return [(crumb(340 + i, .013), M('cd%d' % (i % 2), [(.05, .016, .006), (.20, .08, .032)][i % 2], .7)) for i in range(8)], (.3, 1.1), .3
     if k == 'dust': return [(crumb(200 + i, .012), M('dust%d' % (i % 2), [(.40, .45, .11), (.30, .36, .07)][i % 2], .8)) for i in range(8)], (.3, 1.1), .3
     if k == 'berry':
         ms = [M('berry%d' % i, c, .62, sss=.2, vary=(20, .7, 1.3), bump=f) for i, c in enumerate([(.46, .018, .028), (.60, .06, .07), (.33, .008, .018)])]
@@ -206,14 +242,24 @@ for kind, count, spread in F['top']:
             tilt = Matrix.Rotation(rng.uniform(0, TAU), 4, Vector(rng.normal(size=3)).normalized()); up = size * k * sink + (.02 * rng.random() if kind == 'pistachio' and spread == 'all' else 0)
         ob.matrix_world = Matrix.Translation(Vector(P) + n * up) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(rng.uniform(0, TAU), 4, 'Z') @ tilt @ Matrix.Scale(k, 4)
         ob.parent = turn; placed += 1
-D.parent = G.parent = turn
+D.parent = G.parent = turn; G.hide_render = o.bare
+if DRIP:      # toppings that have let go
+    pool = [(m, a, k) for k, n in (('choc', 30),) for m, a in kinds(k)[0][:n]]
+    for m, a, k in pool:
+        if not m.materials: m.materials.append(a)
+    from bpy_extras.object_utils import world_to_camera_view as see
+    for i in range(230):
+        m, a, k = pool[rng.integers(len(pool))]; ob = bpy.data.objects.new('loose', m); S.collection.objects.link(ob); x = rng.normal() * 2.2; near = rng.random() < .16
+        z = -.7 - abs(rng.normal()) * 1.5 if rng.random() < .66 else rng.uniform(-.4, 2.2); x += np.sign(x) * (.9 if z > -.9 else 0)
+        ob.matrix_world = Matrix.Translation((x, rng.uniform(-3.4, -2.2) if near else rng.uniform(-1.5, .9), z)) @ Matrix.Rotation(rng.uniform(0, TAU), 4, Vector(rng.normal(size=3)).normalized()) @ Matrix.Scale(rng.uniform(.7, 2.5) * (.55 if k == 'gold' else 1), 4)
+if o.only_toppings: D.is_holdout = G.is_holdout = True
 
 if o.glb:
     bpy.ops.export_scene.gltf(filepath=o.out, export_draco_mesh_compression_enable=False); sys.exit()
 
 # ---------------------------------------------------------------- studio
 low = min(x.co.z for x in D.data.vertices)
-bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, low + .012)); floor = bpy.context.object; floor.is_shadow_catcher = True; floor.visible_glossy = False
+bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, low + .012)); floor = bpy.context.object; floor.is_shadow_catcher = True; floor.visible_glossy = False; floor.hide_render = DRIP or o.only_toppings
 floor.data.materials.append(material('linen', (.86, .80, .70), .9))
 def light(loc, aim, size, power, col, sy=None):
     d = bpy.data.lights.new('l', 'AREA'); d.energy = power; d.color = col; d.size = size
@@ -223,6 +269,7 @@ def light(loc, aim, size, power, col, sy=None):
 light((-3.6, 3.4, 3.7), (0, 0, 0), 2.0, 330, (1, .90, .77), 2.6)       # low morning window, behind and to the left
 light((4.6, .6, 2.2), (0, 0, .1), .7, 60, (1, .84, .66), 3.2)          # warm strip that draws the right edge
 light((-1.5, -5, 3.4), (0, 0, 0), 4, 42, (1, .95, .88)).visible_glossy = False                # white card by the camera
+if DRIP: light((1.2, -7, 5.5), (0, 0, -.5), 5, 300, (1, .93, .84)).visible_glossy = False; light((-4.6, -3.2, 2.4), (0, 0, -.5), 1.1, 150, (1, .92, .82), 3.0)
 W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True
 bg = next(n for n in W.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (1, .93, .84, 1); bg.inputs[1].default_value = .42
 
@@ -230,10 +277,17 @@ WT = W.node_tree; lp = WT.nodes.new('ShaderNodeLightPath'); mr = WT.nodes.new('S
 mr.inputs['To Min'].default_value = .42; mr.inputs['To Max'].default_value = .07
 WT.links.new(lp.outputs['Is Glossy Ray'], mr.inputs['Value']); WT.links.new(mr.outputs['Result'], bg.inputs[1])
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); S.collection.objects.link(co); S.camera = co
-loc, aim, lens = {'hero': ((0, -8.6, 5.3), (.10, 0, -.16), 84), 'top': ((0, -3.2, 9.6), (0, 0, 0), 92), 'macro': ((.5, -4.2, 2.3), (.35, -.7, .1), 100)}[o.cam]
-co.location = loc; co.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); cam.lens = lens
-cam.dof.use_dof = True; cam.dof.focus_distance = (Vector((0, -1.0, .3)) - Vector(loc)).length; cam.dof.aperture_fstop = .8 if o.cam != 'macro' else .3
+loc, aim, lens = {'hero': ((0, -8.6, 5.3), (.10, 0, -.16), 84), 'top': ((0, -3.2, 9.6), (0, 0, 0), 92), 'macro': ((.5, -4.2, 2.3), (.35, -.7, .1), 100),
+    'over': ((0, -.001, 14), (0, 0, 0), 118), 'drip': ((0, -13, .9), (0, 0, -.62), 92)}[o.cam]
+if DRIP: cam.lens = 76
+co.location = loc; co.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); cam.lens = lens; cam.sensor_fit = 'HORIZONTAL'
+cam.dof.use_dof = True; cam.dof.focus_distance = (Vector((0, -1.0, .3)) - Vector(loc)).length; cam.dof.aperture_fstop = {'macro': .3, 'over': 4, 'drip': .55}.get(o.cam, .8)
 
+if DRIP:   # nothing is cut by the edge of the picture
+    S.render.resolution_x, S.render.resolution_y = o.size; bpy.context.view_layer.update()
+    for ob in [x for x in S.collection.objects if x.name.startswith('loose')]:
+        p = see(S, co, ob.matrix_world.translation)
+        if not (.05 < p.x < .95 and .05 < p.y < .95): bpy.data.objects.remove(ob)
 S.render.engine = 'CYCLES'; c = S.cycles; c.device = 'CPU'; c.samples = o.spp; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
 c.adaptive_threshold = .03; c.max_bounces = 7; c.sample_clamp_indirect = 6; c.caustics_reflective = c.caustics_refractive = False
 S.render.film_transparent = True; S.render.use_persistent_data = True
@@ -241,7 +295,7 @@ S.render.resolution_x, S.render.resolution_y = o.size
 S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = .35
 S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'
 def shoot(path, deg):
-    turn.rotation_euler.z = math.radians(deg); S.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True)
+    turn.matrix_world = TILT @ Matrix.Rotation(math.radians(deg), 4, 'Z'); S.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True)
 if o.frames:
     os.makedirs(o.out, exist_ok=True)
     for i in range(*o.frames):

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halm donuts, from wheat to box</title>
+<meta name="description" content="Follow one ear of wheat until it is a glazed donut, or go straight to the counter and fill a box of six.">
+<meta name="claude:search" content="Donut brand page: a dripping chocolate donut, a short illustrated story from wheat to glaze, a mixer for four quarters of a donut, and a box of six to fill.">
+<meta name="theme-color" content="#f6d3b4">
+<link rel="icon" href="../img/mark.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/imbue.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<a class="skip" href="#box">Skip to the donuts</a>
+<header class="top">
+  <a class="brand" href="#top" aria-label="Halm, home"><img src="../img/mark.svg" alt="" width="34" height="34"><span>Halm</span></a>
+  <nav aria-label="Main"><a href="#field">How it’s made</a><a href="#mix">Mix your own</a><a href="#box">Fill a box</a></nav>
+</header>
+
+<main id="top">
+  <section class="hero" data-bg="hero">
+    <div class="bg"><i class="light l1"></i></div>
+    <img class="star" id="star" src="img/hero.webp" srcset="img/hero-s.webp 900w, img/hero.webp 1700w" sizes="(max-width:820px) 128vw, 66vw" width="1700" height="1700" fetchpriority="high" alt="A chocolate donut with glaze running off it and chocolate pieces falling">
+    <div class="words">
+      <h1>From earth to&nbsp;donut</h1>
+      <p>One field of wheat, one dough and a glaze that never quite stays on.</p>
+      <div class="go"><a class="btn" href="#box">Choose your donuts</a><a class="link" href="#field">See how it’s made</a></div>
+    </div>
+  </section>
+
+  <section class="field" id="field">
+    <div class="bg scene" id="scene">
+      <picture><source media="(max-width:820px)" srcset="img/field-tall.webp"><img src="img/field.webp" alt="A wheat field in low sun" loading="lazy"></picture>
+    </div>
+    <div class="ear" id="ear" aria-hidden="true">
+      <picture><source media="(max-width:820px)" srcset="img/ear-tall.webp"><img class="stalk" src="img/ear.webp" alt="" draggable="false"></picture>
+      <picture id="head"><source media="(max-width:820px)" srcset="img/ear-tall.webp"><img src="img/ear.webp" alt="" draggable="false"></picture>
+      <i class="grab" id="earGrab"></i>
+    </div>
+    <div class="words">
+      <h2>It starts with one ear</h2>
+      <p>We cut the wheat when the stalk turns gold and the grain is dry enough to crack between your teeth.</p>
+      <button class="act" id="doPull">Pull the ear</button>
+    </div>
+  </section>
+
+  <section class="mill" id="mill">
+    <div class="bg"><i class="light l3"></i></div>
+    <div class="prop millbox" id="millbox">
+      <img src="img/mill.webp" alt="A brass and green roller mill" width="1000" height="1200" loading="lazy">
+      <canvas id="wheel" width="1000" height="1200" aria-hidden="true"></canvas><i class="grab" id="wheelGrab"></i>
+    </div>
+    <div class="words">
+      <h2>Steel opens the grain</h2>
+      <p>Two rollers crack it, sift it and crack it again until only fine white flour comes through.</p>
+      <button class="act" id="doTurn">Turn the wheel</button>
+    </div>
+  </section>
+
+  <section class="dough" id="dough">
+    <div class="bg"><i class="light l2"></i></div>
+    <div class="prop bowl" id="bowl">
+      <img src="img/bowl.webp" alt="A mixing bowl" width="1100" height="900" loading="lazy"><img id="bowlFlour" src="img/bowl-flour.webp" alt="" loading="lazy"><img id="bowlDough" src="img/bowl-dough.webp" alt="" loading="lazy">
+    </div>
+    <img class="drop" id="egg" src="img/egg.webp" alt="" loading="lazy"><img class="drop" id="butter" src="img/butter.webp" alt="" loading="lazy"><img class="drop milk" id="milk" src="img/milk.webp" alt="" loading="lazy">
+    <img class="ball" id="ball" src="img/ball.webp" alt="" loading="lazy">
+    <div class="words">
+      <h2>Flour, egg, butter, milk</h2>
+      <p>Nothing you can’t pronounce. The dough rests overnight, is rolled by hand and cut while it’s still cool.</p>
+      <button class="act" id="doCut">Press the cutter</button>
+    </div>
+    <div class="prop slab" id="slab">
+      <img src="img/board.webp" alt="A round wooden board" width="1300" height="1000" loading="lazy"><img id="slabWhole" src="img/slab.webp" alt="" loading="lazy"><img id="slabCut" src="img/slab-cut.webp" alt="" loading="lazy">
+      <img id="ring" src="img/ring.webp" alt="" loading="lazy"><img id="cutter" src="img/cutter.webp" alt="" loading="lazy" draggable="false"><i class="grab" id="cutGrab"></i>
+    </div>
+  </section>
+
+  <section class="fry" id="fry">
+    <div class="bg"></div>
+    <div class="prop pan" id="pan">
+      <img src="img/pan.webp" alt="A copper pan of hot oil" width="1300" height="1050" loading="lazy"><img id="panRaw" src="img/pan-raw.webp" alt="" loading="lazy"><img id="panGold" src="img/pan-gold.webp" alt="" loading="lazy"><i class="grab" id="panGrab"></i>
+    </div>
+    <div class="words">
+      <h2>Ninety seconds a side</h2>
+      <p>The ring goes in pale and comes out gold, with one light band where it floated.</p>
+      <button class="act" id="doFlip">Flip it</button>
+    </div>
+    <div class="prop glaze" id="glaze">
+      <img class="pour" id="pour" src="img/pour.webp" alt="" loading="lazy">
+      <img id="fried" src="img/fried.webp" alt="A fried donut" width="1200" height="1000" loading="lazy"><img id="glazed" src="img/glazed.webp" alt="The same donut, glazed in chocolate" loading="lazy">
+    </div>
+    <p class="aside">Then chocolate, poured while the ring is still warm so it sets to a shine.</p>
+  </section>
+
+  <section class="mix" id="mix">
+    <div class="bg"><i class="light l2"></i></div>
+    <div class="words">
+      <h2>Now mix your own</h2>
+      <p>Four quarters, six finishes. Drag one onto the donut, or tap a finish and then a quarter.</p>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="shelf" id="shelf" role="group" aria-label="Finishes"></div>
+    <div class="done"><p id="mixSay" role="status">Pick a finish to begin.</p><div class="go"><button class="btn" id="finish">Finish my donut</button><button class="link" id="again">Start over</button></div></div>
+  </section>
+
+  <section class="boxed" id="box">
+    <div class="bg"><i class="light l1"></i></div>
+    <div class="words">
+      <h2>Fill a box of six</h2>
+      <p>Tap a donut and it goes in. Tap it in the box to take it out again.</p>
+    </div>
+    <div class="carton" id="carton"><img src="img/box.webp" alt="" width="1500" height="1040"><div id="slots"></div></div>
+    <div class="counter">
+      <ul id="counter"></ul>
+      <div class="sum"><p id="boxSay" role="status">Six places free.</p><button class="link" id="empty" hidden>Empty the box</button></div>
+    </div>
+  </section>
+  <canvas id="flour" aria-hidden="true"></canvas>
+</main>
+<footer><p>Halm. From earth to donut.</p><a href="#top">Back to the top</a></footer>
+<script type="module" src="js/home.js"></script>
+</body>
+</html>

@@ -6,7 +6,7 @@ import glob, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-IN, OUT = sys.argv[1:3]
+IN, OUT = (sys.argv[1:3] + ['', ''])[:2]
 SHADOW = np.array([74, 40, 18.])       # shadows on ivory read as warm brown, never grey
 
 def cutout(path):
@@ -37,15 +37,16 @@ def save(i, name, w, q, aq=85):
     p = os.path.join(OUT, name + '.webp'); os.makedirs(os.path.dirname(p), exist_ok=True)
     i.resize((w, round(w * i.height / i.width)), Image.LANCZOS).save(p, quality=q, alpha_quality=aq, method=6)
 
-if os.path.exists(IN + '/hero.png'):
-    i = cutout(IN + '/hero.png'); save(i, 'hero', 1800, 86); save(i, 'hero-s', 900, 82)
-    c = Image.new('RGBA', (1200, 630), (243, 235, 220, 255)); k = i.resize((840, round(840 * i.height / i.width)), Image.LANCZOS)
-    c.alpha_composite(k, (180, (630 - k.height) // 2) if k.height <= 630 else (180, 0), (0, max(0, (k.height - 630) // 2))); c.convert('RGB').save(OUT + '/card.jpg', quality=88)
-for p in glob.glob(IN + '/f-*.png'):
-    n = os.path.basename(p)[2:-4]; i = cutout(p); save(i, n, 1100, 84); save(i, n + '-s', 640, 80)
-if os.path.exists(IN + '/wheat.png'):
-    i = grade(IN + '/wheat.png'); save(i, 'wheat', 2000, 80); save(i, 'wheat-s', 1100, 78)
-if os.path.exists(IN + '/wheat-tall.png'):
-    i = grade(IN + '/wheat-tall.png'); save(i, 'wheat-tall', 1080, 82); save(i, 'wheat-tall-s', 720, 80)
-for p in sorted(glob.glob(IN + '/frames/*.png')):
-    n = os.path.basename(p)[1:3]; i = cutout(p); save(calm(i, 1000), 'turn/' + n, 1000, 80, 100); save(calm(i, 760), 'turn-s/' + n, 760, 60, 100)
+if __name__ == '__main__':
+    if os.path.exists(IN + '/hero.png'):
+        i = cutout(IN + '/hero.png'); save(i, 'hero', 1800, 86); save(i, 'hero-s', 900, 82)
+        c = Image.new('RGBA', (1200, 630), (243, 235, 220, 255)); k = i.resize((840, round(840 * i.height / i.width)), Image.LANCZOS)
+        c.alpha_composite(k, (180, (630 - k.height) // 2) if k.height <= 630 else (180, 0), (0, max(0, (k.height - 630) // 2))); c.convert('RGB').save(OUT + '/card.jpg', quality=88)
+    for p in glob.glob(IN + '/f-*.png'):
+        n = os.path.basename(p)[2:-4]; i = cutout(p); save(i, n, 1100, 84); save(i, n + '-s', 640, 80)
+    if os.path.exists(IN + '/wheat.png'):
+        i = grade(IN + '/wheat.png'); save(i, 'wheat', 2000, 80); save(i, 'wheat-s', 1100, 78)
+    if os.path.exists(IN + '/wheat-tall.png'):
+        i = grade(IN + '/wheat-tall.png'); save(i, 'wheat-tall', 1080, 82); save(i, 'wheat-tall-s', 720, 80)
+    for p in sorted(glob.glob(IN + '/frames/*.png')):
+        n = os.path.basename(p)[1:3]; i = cutout(p); save(calm(i, 1000), 'turn/' + n, 1000, 80, 100); save(calm(i, 760), 'turn-s/' + n, 760, 60, 100)

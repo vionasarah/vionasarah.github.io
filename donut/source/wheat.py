@@ -12,7 +12,7 @@ from mathutils import Matrix, Vector
 
 A = argparse.ArgumentParser(); A.add_argument('--out', required=True); A.add_argument('--size', type=int, nargs=2, default=[640, 400])
 A.add_argument('--spp', type=int, default=32); A.add_argument('--count', type=int, default=9000)
-A.add_argument('--portrait', action='store_true', help='the phone composition: one tall ear, centred, with room for words below'); o = A.parse_args()
+A.add_argument('--portrait', action='store_true', help='the phone composition: one tall ear, centred, with room for words below'); A.add_argument('--layer', choices=['all', 'field', 'ear'], default='all', help='field: without the front ear; ear: the front ear alone, transparent'); o = A.parse_args()
 TAU = math.tau
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene
 
@@ -76,8 +76,12 @@ def put(m, x, y, z, rz, k=1., tilt=(0, 0)):
     ob = bpy.data.objects.new('w', m); S.collection.objects.link(ob)
     ob.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(tilt[0], 4, 'X') @ Matrix.Rotation(tilt[1], 4, 'Y') @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Scale(k, 4)
 rng = np.random.default_rng(4)
-put(heroes[0], .82, 0, 7.72, .25, 1.12, (0, .10)); put(heroes[1], 1.72, .85, 7.42, 2.6, 1.05, (.04, -.07)); put(heroes[2], .10, 1.5, 7.30, 1.1, 1.0, (0, .06))
+if o.layer != 'field': put(heroes[0], .82, 0, 7.72, .25, 1.12, (0, .10))
+put(heroes[1], 1.72, .85, 7.42, 2.6, 1.05, (.04, -.07)); put(heroes[2], .10, 1.5, 7.30, 1.1, 1.0, (0, .06))
 put(heroes[1], 2.35, -.35, 7.0, .8, 1.05, (0, .1))
+if o.layer == 'ear':
+    for ob in list(S.collection.objects)[1:]: bpy.data.objects.remove(ob)
+    o.count = 0; S.render.film_transparent = True
 CAM = Vector((0, -7.2, 8.15)); far = 150
 i = 0
 while i < o.count:
@@ -85,7 +89,7 @@ while i < o.count:
     lift = .32 * math.sin(x * .11 + y * .05) + .010 * y                       # the ground rolls gently
     put(crowd[rng.integers(9)], x, y, 6.55 + rng.normal() * .28 + lift - (.5 if y < 7 and x < .3 else 0), rng.uniform(0, TAU), rng.uniform(.92, 1.15), (rng.normal() * .07, rng.normal() * .07 + .07)); i += 1
 
-bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 600, 7.7)); far_ob = bpy.context.object; far_ob.scale = (2400, 1060, 1); far_ob.rotation_euler.x = .002
+bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 600, 7.7)); far_ob = bpy.context.object; far_ob.hide_render = o.layer == 'ear'; far_ob.scale = (2400, 1060, 1); far_ob.rotation_euler.x = .002
 def flat(name, col, scale):
     m = bpy.data.materials.new(name); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = next(n for n in N if n.type == 'BSDF_PRINCIPLED'); b.inputs['Roughness'].default_value = .9; b.inputs['Specular IOR Level'].default_value = .1
     n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 10; r = N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position = .35; r.color_ramp.elements[1].position = .65
@@ -96,7 +100,7 @@ def ridge(y, h, col, seed):                   # hazy tree lines
     V = [(a, y, 0) for a in x] + [(a, y, b) for a, b in zip(x, e)]; n = len(x); m = bpy.data.meshes.new('r'); m.from_pydata(V, [], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)])
     t = bpy.data.materials.new('r'); t.use_nodes = True; N, L = t.node_tree.nodes, t.node_tree.links; N.clear(); em = N.new('ShaderNodeEmission'); em.inputs[0].default_value = (*col, 1); out = N.new('ShaderNodeOutputMaterial'); L.new(em.outputs[0], out.inputs[0]); m.materials.append(t)
     S.collection.objects.link(bpy.data.objects.new('r', m))
-ridge(1000, 52, (.62, .36, .17), 2); ridge(640, 24, (.30, .165, .070), 5)
+if o.layer != 'ear': ridge(1000, 52, (.62, .36, .17), 2); ridge(640, 24, (.30, .165, .070), 5)
 
 W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True; N, L = W.node_tree.nodes, W.node_tree.links; bg = next(n for n in N if n.type == 'BACKGROUND')
 tc = N.new('ShaderNodeTexCoord'); se = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Generated'], se.inputs[0]); r = N.new('ShaderNodeValToRGB'); L.new(se.outputs['Z'], r.inputs[0]); L.new(r.outputs[0], bg.inputs[0])
@@ -113,6 +117,8 @@ cam.dof.use_dof = True; cam.dof.focus_distance = 7.25; cam.dof.aperture_fstop = 
 if o.portrait:
     # closer and lower, so the whole ear and its awns stand against the sky
     co.location = (.74, -6.6, 8.0); co.rotation_euler = (Vector((1.0, 0, 7.92)) - co.location).to_track_quat('-Z', 'Y').to_euler(); cam.lens = 68; cam.dof.focus_distance = 6.65
+if o.layer == 'ear':       # 300 more pixels of sky above, so the bristles are whole; the bottom edge stays put
+    big = max(o.size); o.size[1] += 300; now = max(o.size); cam.lens *= big / now; cam.shift_y = 150 / now
 S.render.engine = 'CYCLES'; c = S.cycles; c.device = 'CPU'; c.samples = o.spp; c.use_denoising = True; c.adaptive_threshold = .04; c.max_bounces = 6; c.sample_clamp_indirect = 5; c.sample_clamp_direct = 12; c.caustics_reflective = c.caustics_refractive = False
 S.render.resolution_x, S.render.resolution_y = o.size; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium High Contrast'; S.view_settings.exposure = .6
 S.render.filepath = os.path.abspath(o.out); bpy.ops.render.render(write_still=True)
