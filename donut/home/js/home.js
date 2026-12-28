@@ -94,10 +94,15 @@ addEventListener('scroll', ask, { passive: true }); let wait; const again = () =
 addEventListener('resize', again); addEventListener('load', layout); document.fonts?.ready.then(layout); new ResizeObserver(again).observe($('#top'));
 
 /* ---- the wheel: ten pictures cover one spoke, then they repeat ---- */
-const strip = new Image(); strip.src = 'img/wheel.webp'; strip.onload = () => { shown = -1; ask() }; let shown = -1;
+const strip = new Image(); strip.src = 'img/wheel.webp'; strip.onload = () => { shown = 1e9; ask() }; let shown = 1e9;
+const body = el.millbox.querySelector('img'), ROLLS = [[327.7, 676.0, 1], [527.2, 676.0, -1]], ROLL = 93.7;
 function wheelTo(a) {
-  const n = 10, step = Math.PI / 3, i = Math.floor((((a % step) + step) % step) / step * n) % n; if (i === shown || !strip.naturalWidth) return; shown = i;
-  const x = el.wheel.getContext('2d'), z = strip.naturalHeight; x.clearRect(0, 0, 1000, 1200); x.drawImage(strip, i * z, 0, z, z, WHEEL.x, WHEEL.y, WHEEL.s, WHEEL.s);
+  const n = 10, step = Math.PI / 3, i = Math.floor((((a % step) + step) % step) / step * n) % n; if (Math.abs(a - shown) < .004 || !strip.naturalWidth) return; shown = a;
+  const x = el.wheel.getContext('2d'), z = strip.naturalHeight; x.clearRect(0, 0, 1000, 1200);
+  if (body.complete && body.naturalWidth) for (const [cx, cy, d] of ROLLS) {      // the rollers turn against each other, geared down
+    const k = body.naturalWidth / 1000, r = ROLL; x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.translate(cx, cy); x.rotate(a * .5 * d); x.drawImage(body, (cx - r) * k, (cy - r) * k, 2 * r * k, 2 * r * k, -r, -r, 2 * r, 2 * r); x.restore();
+  }
+  x.drawImage(strip, i * z, 0, z, z, WHEEL.x, WHEEL.y, WHEEL.s, WHEEL.s);
 }
 const WHEEL = { x: 503, y: 446, s: 473 };
 
@@ -111,6 +116,7 @@ function fall(now) {
   if (end > 0) {
     for (const [m, al] of [[1.9, .06], [1.55, .08], [1.25, .12], [.95, .22], [.6, .5]]) { pen.beginPath(); for (let i = 0; i <= n; i++) { const t = i / n * end; pen.lineTo(x(t) - w * m * (1 + .5 * t) * (1 + .12 * Math.sin(t * 30 - now * .012)), Y(t)) } for (let i = n; i >= 0; i--) { const t = i / n * end; pen.lineTo(x(t) + w * m * (1 + .5 * t) * (1 + .12 * Math.sin(t * 26 - now * .013 + 2)), Y(t)) } pen.fillStyle = `rgba(255,251,240,${al})`; pen.fill() }
     pen.fillStyle = '#fffdf6'; for (const g of grains) { g.t += dt * g.v * (.5 + g.t * 1.5) * (calm.matches ? 0 : 1); if (g.t > 1) g.t = 0; if (g.t > end) continue; const s = g.r * w * (3 + 5 * g.t) * thick; pen.globalAlpha = .75 * (1 - Math.abs(g.r) * .7); pen.fillRect(x(g.t) + s, Y(g.t), g.z, g.z * 1.6) } pen.globalAlpha = 1;
+    if (end < .98) { const y = Y(end), c = pen.createLinearGradient(0, y - V * .16, 0, y); c.addColorStop(0, 'rgba(0,0,0,0)'); c.addColorStop(1, '#000'); pen.globalCompositeOperation = 'destination-out'; pen.fillStyle = c; pen.fillRect(0, y - V * .16, G.fw, V * .16 + 40); pen.globalCompositeOperation = 'source-over' }      // its front is loose, not cut
     if (end >= .98) for (let i = 0; i < 5; i++) { const q = (now * .0004 + i / 5) % 1, R = w * (3 + 9 * q), c = pen.createRadialGradient(x(1) + Math.sin(i * 4) * w * 3, Y(1) - q * 18, 0, x(1) + Math.sin(i * 4) * w * 3, Y(1) - q * 18, R); c.addColorStop(0, `rgba(255,252,244,${.34 * (1 - q)})`); c.addColorStop(1, 'rgba(255,252,244,0)'); pen.fillStyle = c; pen.fillRect(0, 0, G.fw, G.fh) }
   }
   requestAnimationFrame(fall);

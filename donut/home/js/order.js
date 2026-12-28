@@ -16,5 +16,5 @@ export function ordering(full) {
     list.replaceChildren(...lines().map(([c, k]) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = c; li.append(b, k); return li })); link(); sheet.showModal();
   }
   pill.onclick = e => { if (box().length) { e.preventDefault(); open() } }; button.onclick = open; who.oninput = link; $('#keep').onclick = () => sheet.close(); sheet.onclick = e => { if (e.target === sheet) sheet.close() };
-  new IntersectionObserver(([e]) => { atBox = e.isIntersecting; paint() }, { rootMargin: '-35% 0px -35% 0px' }).observe($('#box')); new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; paint() }, { rootMargin: '0px 0px -30% 0px' }).observe($('footer .btn')); paint(); return paint;
+  new IntersectionObserver(([e]) => { atBox = e.isIntersecting; paint() }, { rootMargin: '-35% 0px -35% 0px' }).observe($('#box')); new IntersectionObserver(([e]) => pill.classList.toggle('pale', e.isIntersecting), { rootMargin: '-14% 0px -85% 0px' }).observe($('#fry')); new IntersectionObserver(([e]) => { atEnd = e.isIntersecting; paint() }, { rootMargin: '0px 0px -30% 0px' }).observe($('footer .btn')); paint(); return paint;
 }
