@@ -6,7 +6,7 @@
   --settle:cubic-bezier(.16,.8,.24,1);
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;background:var(--ivory);-webkit-text-size-adjust:100%}
+html{overflow-x:clip;scroll-behavior:smooth;background:var(--ivory);-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--chocolate);font:400 18px/1.6 Hanken,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3,p,ol,fieldset{margin:0;padding:0;border:0}
 h1,h2,h3{font-family:Imbue,Didot,Georgia,serif;font-weight:400;text-wrap:balance}
@@ -26,7 +26,7 @@ a{color:inherit}
 .top nav a:hover{background-size:100% 1px}
 
 /* ---- hero: the two lines of the headline hold the donut between them ---- */
-.hero{position:relative;z-index:1;height:100svh;min-height:600px;max-height:1200px;overflow:clip;overflow-clip-margin:240px;isolation:isolate}
+.hero{position:relative;z-index:1;height:100svh;min-height:600px;max-height:1200px;overflow-x:clip;isolation:isolate}
 h1{--h:min(15.8vw,30svh);font-size:var(--h);line-height:.8;letter-spacing:-.022em;text-transform:uppercase;font-variation-settings:"opsz" 100}
 h1 span{position:absolute;white-space:nowrap}
 .l1{left:calc(var(--edge) - .03em);top:clamp(88px,12.5svh,140px);z-index:0}

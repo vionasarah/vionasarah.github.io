@@ -1,17 +1,19 @@
 import { Turntable } from './turntable.js';
 
 const $ = s => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const calm = matchMedia('(prefers-reduced-motion:reduce)'), saver = navigator.connection?.saveData;
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 // ---- hero donut
-const FRAMES = 48, hint = $('#hint'), small = Math.min(innerWidth, 1000) * Math.min(devicePixelRatio, 2) < 1100;
-const donut = new Turntable($('#plate'), {
-  frames: FRAMES,
-  src: i => `img/turn${small ? '-s' : ''}/${String(i).padStart(2, '0')}.webp`,
+const hint = $('#hint'), phone = innerWidth * Math.min(devicePixelRatio, 2) < 1100;
+export const donut = new Turntable($('#plate'), {
+  frames: 48, keep: phone ? 8 : 12,
+  src: i => `img/turn${phone ? '-s' : ''}/${String(i).padStart(2, '0')}.webp`,
   onReady: () => { hint.hidden = false },
   onTurn: () => hint.classList.add('gone'),
 });
-const start = () => { if (!saver) (window.requestIdleCallback || setTimeout)(() => donut.load()) };
+// Frames wait until the page itself has loaded. On data saver or a slow line they wait for the first touch.
+const net = navigator.connection, frugal = net?.saveData || /2g/.test(net?.effectiveType || '');
+const start = () => { if (!frugal) (window.requestIdleCallback || setTimeout)(() => donut.load()) };
 document.readyState === 'complete' ? start() : addEventListener('load', start, { once: true });
 
 // ---- scroll: the donut turns as it leaves, then the camera moves in on the ear of wheat
