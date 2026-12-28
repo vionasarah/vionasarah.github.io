@@ -125,7 +125,7 @@ export function buildWorld(scene, { portrait, small }) {
   // ======== bench, bowl, ingredients
   box(10.4, .18, 6, C.pale, 25.4, .86, 0); for (const x of [20.6, 30.2]) for (const z of [-2.7, 2.7]) box(.2, .8, .2, C.dark, x, .4, z);
   add(new THREE.LatheGeometry([[0, .02], [.55, .02], [.6, .1], [.95, .35], [1.18, .8], [1.25, 1.36], [1.31, 1.38], [1.31, 1.34], [1.24, .78], [1, .3], [.62, .04], [.62, 0], [0, 0]].map(p => new THREE.Vector2(...p)), 56), clay(C.steel, { side: THREE.DoubleSide }), 22, .95, 0);
-  const homes = portrait ? [[-1.15, -1.95], [0, -2.3], [1.15, -1.95], [-.95, 1.95], [.95, 1.95]] : [[1.3, -1.95], [2.25, -1.1], [2.6, .1], [2.25, 1.25], [1.35, 2.0]];
+  const homes = portrait ? [[-1.2, 1.5], [0, 1.72], [1.2, 1.5], [-.62, 2.5], [.62, 2.5]] : [[1.3, -1.95], [2.25, -1.1], [2.6, .1], [2.25, 1.25], [1.35, 2.0]];
   const bitOf = [[26, .055, 0xfbf7ee], [3, .17, 0xe0a63c], [4, .13, 0xecd58c], [70, .028, 0xffffff], [44, .024, 0xa98a5c]];
   const NAMES = ['Milk', 'Eggs', 'Butter', 'Sugar', 'Yeast'];
   const jars = homes.map(([x, z], k) => {

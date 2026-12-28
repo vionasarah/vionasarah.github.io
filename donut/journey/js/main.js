@@ -44,9 +44,9 @@ const acts = [
     all() { const i = nextJar(); return choice.order.slice(i) }, at(k = choice.order[nextJar()]) { return pos(world.jars[k].g) }, claims: () => true,
     start(d) {
       let i = nextJar(); const frac = (target - T.POUR[0]) / T.POUR_EACH - i; if (frac > .05) d.k = choice.order[i]; // one already on its way keeps its turn
-      choice.order = [...choice.order.slice(0, i), d.k, ...choice.order.slice(i).filter(k => k !== d.k)]; d.i = i; if (frac <= .05) place(T.POUR[0] + i * T.POUR_EACH); d.v = Math.max(0, frac); const J = world.jars[d.k]; d.home = project(J.at); d.to = project([22, 2.4, 0]);
+      choice.order = [...choice.order.slice(0, i), d.k, ...choice.order.slice(i).filter(k => k !== d.k)]; d.i = i; if (frac <= .05) place(T.POUR[0] + i * T.POUR_EACH); d.v = Math.max(0, frac); const J = world.jars[d.k]; d.home = project(J.at); d.to = project([22, 1.7, 0]);
     },
-    move(d) { const x = d.to[0] - d.home[0], y = d.to[1] - d.home[1], p = clamp((d.dx * x + d.dy * y) / (x * x + y * y) * 1.25); d.over = p > .85; if (d.v < .3) { d.v = p * .3; place(T.POUR[0] + (d.i + d.v) * T.POUR_EACH) } },
+    move(d) { const x = d.to[0] - d.home[0], y = d.to[1] - d.home[1], p = clamp((d.dx * x + d.dy * y) / (x * x + y * y) * 1.6); d.over = p > .85; if (d.v < .3) { d.v = p * .3; place(T.POUR[0] + (d.i + d.v) * T.POUR_EACH) } },
     tick(d, dt) { if (d.over && d.v >= .24 && d.v < .74) { d.v = Math.max(d.v, .3) + dt * .3; place(T.POUR[0] + (d.i + Math.min(d.v, .74)) * T.POUR_EACH) } },
     end(d) { settle() }, self: () => { const i = nextJar(); return go(T.POUR[0] + (i + 1) * T.POUR_EACH, 2200) },
   }, {
@@ -112,7 +112,7 @@ function words() {
   const f = 1 - step(u, .8, 3.4); hero.style.opacity = f; hero.style.visibility = f < .01 ? 'hidden' : 'visible';
   const next = [5, 13, 26.5, 46.5, 61, 68, 79, 91.8, 97.5, 101], start = k ? [0, 6, 13, 26.5, 46.5, 61, 68, 79, 91.8, 97.5][k] : 0, text = k ? T.STAGES[k].line : ''; line.style.opacity = k && k < 9 ? Math.min(step(u, start, start + 1), 1 - step(u, next[k] - 1, next[k])) : 0; if (text !== lineText) line.textContent = lineText = text;
   $('atelier').hidden = u < 98.8;
-  const a = !drag && !travel && acts.find(a => a.text && a.live()); hint.hidden = !a; if (a) { if (hint.textContent !== a.text) hint.textContent = a.text; let p = a.at(); if (a.id === 'pour') p = [22, .95, portrait() ? 1.3 : 1.4]; if (a.id === 'cut') p = [28, .95, 1.75]; const k = a.id === 'pour' || a.id === 'cut' ? 0 : a.below, [x, y] = project([p[0], p[1] - k, p[2]]), w = hint.offsetWidth / 2 + 12; hint.style.transform = `translate(${clamp(x, w, W - w)}px,${clamp(y, 90, innerHeight - 60)}px) translate(-50%,0)` }
+  const a = !drag && !travel && acts.find(a => a.text && a.live()); hint.hidden = !a; if (a) { if (hint.textContent !== a.text) hint.textContent = a.text; let p = a.at(); hint.classList.toggle('over', a.id === 'pour' && portrait()); if (a.id === 'pour') p = portrait() ? [22, 2.9, -1.7] : [22, .95, 1.4]; if (a.id === 'cut') p = [28, .95, 1.75]; const k = a.id === 'pour' || a.id === 'cut' ? 0 : a.below, [x, y] = project([p[0], p[1] - k, p[2]]), w = hint.offsetWidth / 2 + 12; hint.style.transform = `translate(${clamp(x, w, W - w)}px,${clamp(y, 90, innerHeight - 60)}px) translate(-50%,0)` }
   if (u > 98.8 && phase === 'play') [...$('dishes').children].forEach((b, i) => { const [x, y] = project(pos(world.dishes[i])); b.style.transform = `translate(${x}px,${y}px)` });
 }
 
