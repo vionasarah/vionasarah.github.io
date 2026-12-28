@@ -10,6 +10,10 @@ raw = lambda n: Image.open(f'{IN}/{n}.png').convert('RGBA')
 
 for n in ('h-bare', 'h-glaze', 'h-full', 'h-bite'):      # the opening, every state from the same camera
     if have(n): save(raw(n), n, 1400, 84); save(raw(n), n + '-s', 800, 82)
+for k, seed in enumerate((3, 5, 8), 1):      # clouds: cropped, warmed where the sun is, a little rose in the shade
+    if have(f'cloud{seed}'):
+        i = raw(f'cloud{seed}'); i = i.crop((int(i.width * .299), 0, i.width, i.height)) if seed == 5 else i; i = i.crop(i.getchannel('A').point(lambda v: 255 * (v > 5)).getbbox()); a = np.asarray(i).astype(float); L = a[..., :3].mean(-1, keepdims=True) / 255; u = np.clip((L - .55) / .38, 0, 1); u = u * u * (3 - 2 * u)
+        a[..., :3] = np.array([214, 196, 208]) * (1 - u) + np.array([255, 250, 242]) * u; a[..., 3] = np.clip(a[..., 3] * 1.02 - 3, 0, 255); save(Image.fromarray(a.astype('uint8')), f'cloud{k}', 1200, 80)
 def patches(w, h, c, k, seed=4):      # which of k handfuls each little patch belongs to
     g = np.random.default_rng(seed); J = g.random((h // c + 4, w // c + 4, 2)); K = g.integers(0, k, J.shape[:2]); yy, xx = np.mgrid[:h, :w]; own = np.zeros((h, w), int); near = np.full((h, w), 1e9)
     for dy in range(3):

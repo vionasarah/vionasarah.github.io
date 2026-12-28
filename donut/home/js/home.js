@@ -42,10 +42,11 @@ function layout() {
 
 /* ---- the whole page as a function of the scroll ---- */
 const carry = (a, b, t, lift = 0) => ({ x: mixv(a.x, b.x, ease(t)), y: mixv(a.y, b.y, t) - lift * Math.sin(Math.PI * t) });
-let flourOn = 0, busy = false;
+let flourOn = 0, busy = false; const clouds = [...document.querySelectorAll('.cloud')];
 function draw() {
   if (!G) return; const s = scrollY, t = T;
   if (!calm.matches && s < V * 1.6) el.star.style.transform = `translate3d(0,${s * .10}px,0) rotate(${s / V * 5}deg)`;
+  if (!calm.matches && s < V * 1.4) for (const c of clouds) c.style.transform = `translate3d(0,${s * c.dataset.k}px,0)`;      // nearer clouds pass sooner than far ones
 
   // the ear: pulled, then it falls into the hopper
   const a = seg(s, t.e0, t.e1), p = Math.max(did.pull, clamp(a * 8)), loose = 1 - clamp(a * 3), q = carry(G.ear, G.mouth, a);
