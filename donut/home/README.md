@@ -8,3 +8,4 @@
 - `img/`: made by `../source/post_home.py` from renders by `../source/props.py`, `donut.py` and `wheat.py`. All states of one object share a camera, so they can be swapped file by file.
 
 The opening is final quality. Everything else is a draft render (few samples), to be re-rendered once the layout is approved.
+- `js/order.js`: the order button that follows the visitor, the order summary and its WhatsApp message. Put the shop's number in `SHOP`.
