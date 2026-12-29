@@ -250,7 +250,7 @@ async function bebasKamar() {
   await tabir(false); tujuan('bebas'); main();
 }
 const TAHAP = { pasar, kos, kereta, trendelburg, pulang, bebas: bebasKamar };
-$('#bBebas').onclick = bebasKamar; $('#bUlang').onclick = () => { localStorage.removeItem('jauh-dari-rumah'); location.reload(); };
+$('#bBebas').onclick = bebasKamar; $('#bUlang').onclick = async () => { await tabir(true); $('#tamat').hidden = true; baru(); judul(); };
 window.permainan = { G, TAHAP, D: () => D, pemain: () => pemain, bebas: () => bebas }; // untuk mencoba-coba dari konsol
 
 try { await document.fonts.load('600 40px Grenze'); } catch { }

@@ -1,5 +1,6 @@
 // SUARA: semua bunyi dibuat langsung oleh browser, tanpa file audio.
-let ac, induk, gema, nyala = localStorage.getItem('jdr-bisu') !== '1', lagu = null, jam;
+let bisu; try { bisu = localStorage.getItem('jdr-bisu'); } catch { }
+let ac, induk, gema, nyala = bisu !== '1', lagu = null, jam;
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 export function hidupkan() {
   if (ac) return ac.resume();
@@ -10,7 +11,7 @@ export function hidupkan() {
   jam = setInterval(jadwal, 120);
 }
 export const bersuara = () => nyala;
-export function tukar() { nyala = !nyala; localStorage.setItem('jdr-bisu', nyala ? '' : '1'); if (induk) induk.gain.setTargetAtTime(nyala ? .5 : 0, ac.currentTime, .1); return nyala; }
+export function tukar() { nyala = !nyala; try { localStorage.setItem('jdr-bisu', nyala ? '' : '1'); } catch { } if (induk) induk.gain.setTargetAtTime(nyala ? .5 : 0, ac.currentTime, .1); return nyala; }
 function nada(n, t, lama, keras, tipe = 'sine') {
   const o = ac.createOscillator(), g = ac.createGain(); o.type = tipe; o.frequency.value = hz(n);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(keras, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + lama);
