@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jauh dari Rumah</title>
+<meta name="description" content="Game petualangan 3D: memperbaiki figur kayu dongeng di sepanjang Jalur Dongeng Jerman.">
+<meta name="theme-color" content="#20344f">
+<link rel="stylesheet" href="gaya.css">
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/":"../lib/addons/"}}</script>
+</head>
+<body>
+<canvas id="kanvas" aria-label="Dunia game"></canvas>
+<div id="tabir"></div>
+<div id="tongkat" hidden><i></i></div>
+
+<div id="atas" hidden>
+  <p id="tujuan" role="status"></p>
+  <div><button id="bCatatan" class="kecil">Catatan</button><button id="bSuara" class="kecil"></button></div>
+</div>
+<button id="aksi" class="label" hidden></button>
+<div id="dialog" hidden role="dialog" aria-live="polite"><b></b><p></p><small></small><span id="lanjut">Lanjut</span></div>
+<div id="pilihan" hidden></div>
+<p id="kabar" role="status"></p>
+
+<section id="judul" hidden>
+  <h1>Jauh dari Rumah</h1>
+  <p>Kamu menjatuhkan lima figur dongeng milik seorang janda di pasar loak Kassel. Sekarang kamu harus memperbaikinya, satu kota demi satu kota.</p>
+  <div><button class="label" id="bMulai">Mulai cerita</button><button class="polos" id="bLanjutkan" hidden>Lanjutkan</button></div>
+</section>
+
+<form id="buat" hidden>
+  <h2>Siapa yang pergi ke Jerman?</h2>
+  <label class="nama">Nama<input id="iNama" maxlength="14" placeholder="Kira" autocomplete="off"></label>
+  <fieldset data-k="tubuh"><legend>Tokoh</legend></fieldset>
+  <fieldset data-k="gaya"><legend>Rambut</legend></fieldset>
+  <fieldset data-k="rambut" class="warna"><legend>Warna rambut atau hijab</legend></fieldset>
+  <fieldset data-k="kulit" class="warna"><legend>Kulit</legend></fieldset>
+  <fieldset data-k="jaket" class="warna"><legend>Jaket</legend></fieldset>
+  <button class="label">Berangkat</button>
+</form>
+
+<section id="peta" hidden aria-label="Peta perjalanan Emil"><div class="lembar"></div></section>
+<section id="buku" hidden aria-label="Buku catatan"><div class="isi"></div></section>
+<section id="tamat" hidden>
+  <h2>Rapunzel sudah pulang</h2>
+  <p>Tiga figur lagi menunggu di Sababurg, Hameln, dan Bremen. Kota-kota itu dibuat di versi berikutnya.</p>
+  <div><button class="label" id="bBebas">Kembali ke kamar</button><button class="polos" id="bUlang">Main dari awal</button></div>
+  <small>Ide dan cerita: Viona Sarah. Kode dan model 3D dibuat dengan bantuan AI. Untuk mimpi yang masih dalam perjalanan.</small>
+</section>
+<noscript>Game ini memerlukan JavaScript.</noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>
