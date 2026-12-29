@@ -6,10 +6,10 @@ export const $ = s => document.querySelector(s);
 
 // Simpanan
 const KUNCI = 'jauh-dari-rumah';
-export const awal = () => ({ tahap: 'pasar', kata: {}, barang: [], opsi: { nama: 'Kira', tubuh: 'p', gaya: 'bob', rambut: '#3a2620', kulit: '#c98f63', jaket: '#f2b632' } });
+export const awal = () => ({ tahap: 'pasar', kata: {}, barang: [], opsi: { nama: 'Kira', tubuh: 'p', gaya: 'rambut', rambut: '#4a3028', kulit: '#f6dcc6', jaket: '#f2b632' } });
 export let D = awal();
 export const adaSimpanan = () => { try { return JSON.parse(localStorage.getItem(KUNCI)); } catch { return null; } };
-export function muat() { D = Object.assign(awal(), adaSimpanan()); }
+export function muat() { D = Object.assign(awal(), adaSimpanan()); if (!['rambut', 'topi', 'hijab'].includes(D.opsi.gaya)) D.opsi = { ...awal().opsi, nama: D.opsi.nama, tubuh: D.opsi.tubuh, jaket: D.opsi.jaket }; }
 export function baru() { D = awal(); }
 export function simpan(tahap) { if (tahap) D.tahap = tahap; try { localStorage.setItem(KUNCI, JSON.stringify(D)); } catch { } }
 
@@ -27,17 +27,17 @@ export async function kata(siapa, teks) {
     D.kata[m[1]] = m[2]; arti.push(`${m[1]} = ${m[2]}`); return `<em>${bungkus(m[1])}</em>`;
   }).join('');
   kotak.querySelector('b').textContent = siapa; kotak.querySelector('small').textContent = arti.join(', ');
-  kotak.classList.toggle('kisah', !siapa); kotak.classList.remove('tuntas'); kotak.hidden = false; G.geserMau = .1;
-  const jam = setTimeout(() => kotak.classList.add('tuntas'), n * 45 + 200);
+  kotak.classList.toggle('kisah', !siapa); kotak.classList.remove('tuntas'); kotak.hidden = false; G.geserMau = .1; G.bicara = siapa; G.mulut = true;
+  const jam = setTimeout(() => { kotak.classList.add('tuntas'); G.mulut = false; }, n * 90 + 500);
   await new Promise(ok => teruskan = () => {
-    if (!kotak.classList.contains('tuntas')) { clearTimeout(jam); kotak.classList.add('tuntas'); return; }
+    if (!kotak.classList.contains('tuntas')) { clearTimeout(jam); kotak.classList.add('tuntas'); G.mulut = false; return; }
     teruskan = null; S.bunyi('klik'); ok();
   });
 }
 export async function cerita(kunci, saat = {}) {
   let i = 0;
   for (const [siapa, teks] of CERITA[kunci]) { saat[i]?.(); await kata(siapa, teks); i++; }
-  kotak.hidden = true; G.geserMau = 0;
+  kotak.hidden = true; G.geserMau = 0; G.bicara = null;
 }
 kotak.onclick = () => teruskan?.();
 

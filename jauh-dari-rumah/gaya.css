@@ -75,3 +75,4 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}
 }
 @media(max-height:480px){#dialog{min-height:104px;padding-top:12px}#judul h1{font-size:64px}#judul p{margin:12px 0}#dialog p{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#dialog p span{animation:none;opacity:1}}
+#muat{position:fixed;left:50%;top:50%;translate:-50% -50%;margin:0;font:600 30px/1.1 Grenze,serif;text-align:center;z-index:7}#muat::after{content:"";display:block;width:220px;height:8px;margin-top:16px;background:linear-gradient(var(--kuning),var(--kuning)) 0/calc(var(--maju,0)*100%) 100% no-repeat #20344f}

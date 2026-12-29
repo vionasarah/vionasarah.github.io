@@ -1,8 +1,9 @@
 // MAIN: urutan cerita dari awal sampai akhir.
-import { THREE, G, tiapFrame, tween, tunggu, kamera, lihat, halus, cahaya, rakit, reduksi, ukur } from './mesin.js';
+import { THREE, G, tiapFrame, tween, tunggu, kamera, lihat, halus, cahaya, rakit, reduksi, ukur, muatFoto, render } from './mesin.js';
 import { $, D, awal, muat, baru, simpan, adaSimpanan, cerita, pilih, kabar, tujuan, tabir, bukaPeta, masuk } from './ui.js';
 import * as A from './adegan.js';
 import { orang, kepang, siluet, W } from './model.js';
+import { muatAktor, lepasOrang } from './aktor.js';
 import { CERITA } from './cerita.js';
 import * as S from './suara.js';
 
@@ -15,12 +16,12 @@ function gantiDunia(d, denganPemain = true) {
   if (lama) lama.adegan.traverse(o => { if (o.isMesh || o.isPoints) o.geometry.dispose(); if (o.isLight) o.dispose?.(); });
   G.dunia = d; G.kunciKamera = false; sasaran = null; d.adegan.add(penanda); penanda.visible = false;
   if (denganPemain) {
-    pemain = orang({ ...D.opsi, ransel: '#46586b' }); d.adegan.add(pemain); d.orang.push(pemain);
+    pemain = orang({ ...D.opsi, ransel: '#46586b', ekspresi: { relaxed: .25 } }); d.adegan.add(pemain); d.orang.push(pemain);
     pemain.position.set(d.muncul[0], 0, d.muncul[1]); pemain.rotation.y = d.muncul[2]; ikuti(1);
   }
 }
 function ikuti(k) {
-  const d = G.dunia, p = pemain.position, o = d.geserKamera; let tx = p.x, ty = 1.1, tz = p.z - 1.6;
+  const d = G.dunia, p = pemain.position, o = d.geserKamera; let tx = p.x, ty = 1.25, tz = p.z - 1;
   if (d.pusatKamera) { const [x, y, z, a] = d.pusatKamera; tx = x + (p.x - x) * a; ty = y; tz = z + (p.z - z) * a; }
   lihat.t.lerp(v.set(tx, ty, tz), k); lihat.p.lerp(v.set(tx + o[0], ty + o[1], tz + o[2]), k);
 }
@@ -39,7 +40,7 @@ tiapFrame.push((dt, t) => {
   } else masuk.klik = null;
   const n = Math.hypot(x, z), u = pemain.userData;
   if (n > .01) {
-    const kuat = sasaran ? 1 : Math.min(1, n), laju = 4.1 * kuat, p = pemain.position, px = p.x, pz = p.z;
+    const kuat = sasaran ? 1 : Math.min(1, n), laju = 3.3 * kuat, p = pemain.position, px = p.x, pz = p.z;
     p.x += x / n * laju * dt; p.z += z / n * laju * dt;
     for (const c of d.lingkar) { const a = p.x - c.x, b = p.z - c.z, j = Math.hypot(a, b), R = c.r + .32; if (j < R && j) { p.x = c.x + a / j * R; p.z = c.z + b / j * R; } }
     for (const c of d.kotak) { const a = p.x - c.x, b = p.z - c.z, w = c.w + .3, h = c.d + .3; if (Math.abs(a) < w && Math.abs(b) < h) { if (w - Math.abs(a) < h - Math.abs(b)) p.x = c.x + Math.sign(a) * w; else p.z = c.z + Math.sign(b) * h; } }
@@ -75,18 +76,18 @@ async function judul() {
 async function buat() {
   const sempit = innerWidth < 760, f = $('#buat');
   const PIL = {
-    tubuh: [['p', 'Perempuan'], ['l', 'Laki-laki']], gaya: [['bob', 'Bob'], ['panjang', 'Panjang'], ['kuncir', 'Kuncir'], ['hijab', 'Hijab'], ['pendek', 'Pendek'], ['ikal', 'Ikal']],
-    rambut: [['#3a2620', 'Hitam cokelat'], ['#6b3a22', 'Cokelat'], ['#c99a4b', 'Pirang'], ['#a8382c', 'Merah bata'], ['#3f6f78', 'Biru laut'], ['#d9b7a8', 'Merah muda']],
-    kulit: [['#f0cdb0', 'Terang'], ['#dba67a', 'Kuning langsat'], ['#c98f63', 'Sawo matang'], ['#99623e', 'Cokelat'], ['#6b4129', 'Gelap']],
-    jaket: [['#f2b632', 'Kuning'], ['#c9483a', 'Merah'], ['#3f78a8', 'Biru'], ['#4f8a5b', 'Hijau'], ['#8a5f9e', 'Ungu']],
+    tubuh: [['p', 'Perempuan'], ['l', 'Laki-laki']], gaya: [['rambut', 'Rambut saja'], ['topi', 'Topi rajut'], ['hijab', 'Hijab']],
+    rambut: [['#4a3028', 'Cokelat tua'], ['#2c2a30', 'Hitam'], ['#8a5532', 'Cokelat'], ['#e3b869', 'Pirang'], ['#5d8f9c', 'Biru laut'], ['#e6b3b3', 'Merah muda']],
+    kulit: [['#ffffff', 'Terang'], ['#f6dcc6', 'Kuning langsat'], ['#e3b78f', 'Sawo matang'], ['#bd8660', 'Cokelat'], ['#8a5c40', 'Gelap']],
+    jaket: [['#f2b632', 'Kuning'], ['#e0685a', 'Merah'], ['#7fb0dc', 'Biru'], ['#86c08f', 'Hijau'], ['#ffffff', 'Putih']],
   };
-  const pasang = () => { const r = pemain.rotation.y, p = pemain.position.clone(); G.dunia.adegan.remove(pemain); G.dunia.orang.splice(G.dunia.orang.indexOf(pemain), 1); pemain = orang({ ...D.opsi, ransel: '#46586b' }); pemain.position.copy(p); pemain.rotation.y = r; G.dunia.adegan.add(pemain); G.dunia.orang.push(pemain); };
+  const pasang = () => { const r = pemain.rotation.y, p = pemain.position.clone(); G.dunia.adegan.remove(pemain); G.dunia.orang.splice(G.dunia.orang.indexOf(pemain), 1); lepasOrang(pemain); pemain = orang({ ...D.opsi, ransel: '#46586b', ekspresi: { happy: .4 } }); pemain.position.copy(p); pemain.rotation.y = r; G.dunia.adegan.add(pemain); G.dunia.orang.push(pemain); };
   for (const [k, isi] of Object.entries(PIL)) {
     const s = f.querySelector(`[data-k=${k}]`); s.querySelectorAll('button').forEach(b => b.remove());
     for (const [nilai, nama] of isi) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.v = nilai;
       if (s.classList.contains('warna')) { b.style.background = nilai; b.setAttribute('aria-label', nama); b.title = nama; } else b.textContent = nama;
-      b.onclick = () => { D.opsi[k] = nilai; if (k === 'tubuh') D.opsi.gaya = nilai === 'l' ? 'pendek' : 'bob'; tanda(); pasang(); S.bunyi('klik'); }; s.append(b);
+      b.onclick = () => { D.opsi[k] = nilai; if (k === 'tubuh' && nilai === 'l' && D.opsi.gaya === 'hijab') D.opsi.gaya = 'rambut'; f.querySelector('[data-v=hijab]').hidden = D.opsi.tubuh === 'l'; tanda(); pasang(); S.bunyi('klik'); }; s.append(b);
     }
   }
   const tanda = () => f.querySelectorAll('fieldset button').forEach(b => b.setAttribute('aria-pressed', D.opsi[b.parentNode.dataset.k] === b.dataset.v));
@@ -110,16 +111,17 @@ async function jatuh(d) {
   await tween(.4, k => pemain.position.lerp(v.set(1.5, 0, -1.75), k)); hadap(pemain, 2.4, -3.5);
   await kamera([2.4, 2.8, 3.6], [2.9, 1.15, -3], 1.5);
   await cerita('oma1', { 1: () => kamera([2.5, 1.9, .1], [2.6, 1.05, -3], 1.2), 2: () => kamera([1.9, 2.3, 1.6], [3.5, 1.2, -3.3], 1.4) });
-  await cerita('panggil'); S.musik(null);
+  await cerita('panggil'); S.musik(null); pemain.userData.ekspresi = { Surprised: .9 };
   // Kira berbalik, ranselnya menyapu meja
   kamera([3.7, 2.2, 2.3], [2.3, .7, -2.5], .6);
-  const r = pemain.rotation.y; await tween(.32, k => { pemain.rotation.y = r - 3.2 * halus(k); pemain.position.x = 1.5 + k * .45; });
+  const r = pemain.rotation.y; await tween(.32, k => { pemain.rotation.y = r - 3.2 * halus(k); pemain.position.x = 1.5 + k * .45; }); pemain.userData.pose = 'kaget'; d.oma.userData.ekspresi = { Surprised: .7 };
   const f = A.NAMA_FIGUR.map(n => d.figur[n]), mula = f.map(o => o.position.clone()); let bunyi = false;
   const keping = [];
-  await tween(1.15, k => f.forEach((o, i) => {
-    const q = Math.max(0, Math.min(1, (k - i * .09) / .6)); o.position.set(mula[i].x + q * (.25 + i * .1), mula[i].y + Math.sin(q * 2.2) * .22 - q * q * 1.2, mula[i].z + q * (1.05 + (i % 2) * .4)); if (o.position.y < .03) o.position.y = .03;
-    o.rotation.set(q * 1.57, 0, q * (i - 2) * .6); if (q > .85 && !bunyi) { bunyi = true; S.bunyi('pecah'); }
-  }));
+  // Jatuh dengan gravitasi, memantul, berguling, lalu diam
+  const F = f.map((o, i) => ({ o, tunda: i * .08, y: mula[i].y, vx: .3 + i * .1, vy: 1.3 + (i % 2) * .4, vz: 1.5 + (i % 3) * .35, r: 0, vr: 5 + i, z: (i - 2) * .5 })); let dulu = 0;
+  await tween(2.3, k => { const kini = k * 2.3, dt = kini - dulu; dulu = kini; for (const b of F) { if (kini < b.tunda) continue; const o = b.o; b.vy -= 9.8 * dt; o.position.x += b.vx * dt; o.position.y += b.vy * dt; o.position.z += b.vz * dt; b.r += b.vr * dt;
+    const alas = .06 + .12 * Math.abs(Math.sin(Math.min(b.r, 1.57))); if (o.position.y < alas) { o.position.y = alas; if (b.vy < -1 && !bunyi) { bunyi = true; S.bunyi('pecah'); } b.vy = b.vy < -.6 ? -b.vy * .36 : 0; b.vx *= .55; b.vz *= .55; b.vr = b.vy ? b.vr * .5 : 0; if (!b.vy) b.r += (1.57 - b.r) * Math.min(1, dt * 9); }
+    o.rotation.set(b.r, 0, b.z * Math.min(1, b.r)); } });
   d.figur.rapunzel.kepang.visible = false;
   // Empat keping terbang pulang ke kotanya
   await tunggu(.25); S.bunyi('terbang');
@@ -129,9 +131,10 @@ async function jatuh(d) {
   await tween(3, k => keping.forEach((g, i) => { const q = Math.max(0, k * 1.25 - i * .06), a = g.userData.a; g.position.set(a.x + Math.sin(q * 7 + i) * .35 * (1 - q) + g.userData.arah * q * q * 13, a.y + q * 1.6 + q * q * 9, a.z - q * q * 6); g.scale.setScalar(1 + q); }));
   keping.forEach(g => d.adegan.remove(g));
   await kamera([3.6, 2.6, 4.2], [3, 1, -2.9], 1.3); await hadap(pemain, 4.55, -3.3);
-  await cerita('jatuh1', { 2: () => { d.oma.userData.kepala.rotation.x = .35; } });
-  await kamera([2.7, 2.2, 1.9], [3.6, 1.15, -3], 1.2); d.oma.userData.kepala.rotation.x = 0;
-  await cerita('jatuh2');
+  pemain.userData.ekspresi = { sad: .8 }; d.oma.userData.ekspresi = { sad: .7 };
+  await cerita('jatuh1', { 1: () => { pemain.userData.pose = 'malu'; }, 2: () => { d.oma.userData.kepala.rotation.x = .35; } });
+  await kamera([2.7, 2.2, 1.9], [3.6, 1.15, -3], 1.2); d.oma.userData.kepala.rotation.x = 0; d.oma.userData.ekspresi = { sad: .3, relaxed: .3 };
+  await cerita('jatuh2', { 3: () => { d.oma.userData.ekspresi = { relaxed: .8 }; } });
   D.barang.push('lampu'); simpan('kos'); await TAHAP.kos();
 }
 
@@ -210,13 +213,13 @@ async function mengepang(d) {
   const kilau = [0, 1, 2, 3, 4].map(k => { const c = cahaya('#ffc94d', 2.6, 5, 7.2 - k * 1.4, -6.7, 0); d.adegan.add(c); return c; });
   await tween(1.6, k => { simpul.forEach(g => g.scale.setScalar(Math.max(.01, 1 - k * 1.4))); emas.scale.y = .2 + 4 * halus(k); kilau.forEach((c, j) => c.material.opacity = Math.max(0, k * 5 - j) * .12); d.jendela.material.opacity = .45 + k * .5; });
   simpul.forEach(g => d.adegan.remove(g));
-  const rp = siluet('rapunzel'), aura = cahaya('#ffb35c', 4, 0, 1, -.25, 0), lampu = new THREE.PointLight('#ffb35c', 0, 12, 1.3); lampu.position.set(0, 1.2, .8); const gr = new THREE.Group(); gr.add(rp, aura, lampu); gr.scale.setScalar(.95); d.adegan.add(gr);
-  await tween(2.6, k => { gr.position.set(5.4 + Math.sin(k * 6) * .25, 6.9 * (1 - halus(k)) + .15, -6.2 + k * .9); rp.pudar(Math.min(1, k * 2)); aura.material.opacity = k * .35; lampu.intensity = k * 3.5; });
-  d.jalan.push((dt, t) => { gr.position.y = .2 + Math.sin(t * 1.5) * .07; rp.rotation.y = Math.sin(t * .8) * .22; });
+  const rp = orang({ nama: 'Rapunzel', rambut: '#ffd873', jaket: '#c7a2e6', syal: 0, rok: '#8a5fb0', gaun: 1, kepang: 1, tinggi: 1.02, ekspresi: { relaxed: .6 } }), aura = cahaya('#ffb35c', 4, 0, 1, -.25, 0), lampu = new THREE.PointLight('#ffb35c', 0, 12, 1.3); lampu.position.set(0, 1.2, .8); const gr = new THREE.Group(); gr.add(rp, aura, lampu); d.adegan.add(gr); d.orang.push(rp);
+  await tween(2.6, k => { gr.position.set(5.4 + Math.sin(k * 6) * .25, 6.9 * (1 - halus(k)) + .15, -6.2 + k * .9); rp.scale.setScalar(Math.min(1, .02 + k * 3)); rp.rotation.y = -1.1 * k; aura.material.opacity = k * .35; lampu.intensity = k * 3.5; });
+  d.jalan.push((dt, t) => { gr.position.y = .1 + Math.sin(t * 1.5) * .04; });
   S.musik('menara'); hadap(pemain, 5.4, -5.3); await kamera([6.6, 2.4, .6], [4.7, 1.15, -5.4], 1.5);
   await cerita('rapunzelMuncul');
   const k0 = kepang(6); k0.scale.setScalar(2.2); d.adegan.add(k0); S.bunyi('dapat');
-  await tween(1.4, k => { k0.position.set(5.4 - k * 1.4, 1.5 + Math.sin(k * 3) * .7, -5 + k * .1); k0.rotation.y = k * 6; k0.scale.setScalar(2.2 - k * .8); rp.pudar(1 - k * .7); });
+  await tween(1.4, k => { k0.position.set(5.4 - k * 1.4, 1.5 + Math.sin(k * 3) * .7, -5 + k * .1); k0.rotation.y = k * 6; k0.scale.setScalar(2.2 - k * .8); aura.material.opacity = .35 + k * .5; });
   await cerita('dapatKepang'); D.barang = D.barang.filter(x => !PITA[x]).concat('kepang'); simpan('pulang'); await TAHAP.pulang();
 }
 
@@ -251,7 +254,8 @@ async function bebasKamar() {
 }
 const TAHAP = { pasar, kos, kereta, trendelburg, pulang, bebas: bebasKamar };
 $('#bBebas').onclick = bebasKamar; $('#bUlang').onclick = async () => { await tabir(true); $('#tamat').hidden = true; baru(); judul(); };
-window.permainan = { G, TAHAP, D: () => D, pemain: () => pemain, bebas: () => bebas }; // untuk mencoba-coba dari konsol
+window.permainan = { lihat, render, G, TAHAP, D: () => D, pemain: () => pemain, bebas: () => bebas }; // untuk mencoba-coba dari konsol
 
 try { await document.fonts.load('600 40px Grenze'); } catch { }
-judul();
+try { await Promise.all([muatFoto(), muatAktor(k => $('#muat').style.setProperty('--maju', k))]); $('#muat').remove(); judul(); }
+catch (e) { console.error(e); $('#muat').textContent = 'Tokoh gagal dimuat. Periksa koneksi internetmu, lalu muat ulang halaman.'; }
