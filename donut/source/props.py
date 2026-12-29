@@ -134,7 +134,7 @@ elif W in ('pan', 'pan-raw', 'pan-gold'):
     size, elev, aim, lens, floor = (1300, 1050), 40, (0, 0, -.10), 96, -.62
     lathe([(0, -.6), (1.56, -.6), (1.66, -.52), (1.78, .30), (1.84, .33), (1.84, .37), (1.76, .37), (1.70, .28), (1.58, -.46), (0, -.52)], copper, n=240)
     for sx in (-1, 1): torus(.30, .055, brass, (sx * 1.98, 0, .18), (math.pi / 2 * .75, 'X'), (.8, 1, 1))
-    w = wob(12, 14, 9); hot = W != 'pan'; oil = mat('oil', (.80, .34, .035), .04, coat=1, trans=.55, ior=1.47, vary=(2, .8, 1.1))
+    w = wob(12, 14, 9); hot = W != 'pan'; oil = mat('oil', (1, .80, .24), .02, trans=1, ior=1.47)
     relief(lambda x, y, r, a: .02 + (.0035 if hot else .002) * w(.8 * x, .8 * y), 1.69, oil)
     if hot:
         gold = W == 'pan-gold'; skin = mat('skin', (.50, .195, .045), .5, sss=.2, coat=.15, bump=[(6, .03), (30, .01)], vary=(5, .65, 1.35)) if gold else dough

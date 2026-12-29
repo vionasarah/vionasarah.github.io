@@ -25,10 +25,6 @@ if film:      # the pour, a picture for every twentieth of a second, for wide sc
         q = pre * body + soft * (1 - body); q[..., :3] /= np.maximum(q[..., 3:] / 255, 1e-3); q[..., 3][q[..., 3] < 10] = 0; p = Image.fromarray(np.clip(q, 0, 255).astype('uint8'))
         for k, w, c in (('l', 800, 47), ('s', 640, 41)): p.resize((w, round(w * 1.375)), Image.LANCZOS).save(f'{OUT}/pour/{k}{i:02d}.avif', quality=c, speed=4)
     with Pool(3) as P: P.map(frame, enumerate(film))
-for k, seed in enumerate((3, 5, 8), 1):      # clouds: cropped, warmed where the sun is, a little rose in the shade
-    if have(f'cloud{seed}'):
-        i = raw(f'cloud{seed}'); i = i.crop((int(i.width * .299), 0, i.width, i.height)) if seed == 5 else i; i = i.crop(i.getchannel('A').point(lambda v: 255 * (v > 5)).getbbox()); a = np.asarray(i).astype(float); L = a[..., :3].mean(-1, keepdims=True) / 255; u = np.clip((L - .55) / .38, 0, 1); u = u * u * (3 - 2 * u)
-        a[..., :3] = np.array([214, 196, 208]) * (1 - u) + np.array([255, 250, 242]) * u; a[..., 3] = np.clip(a[..., 3] * 1.02 - 3, 0, 255); save(Image.fromarray(a.astype('uint8')), f'cloud{k}', 1200, 80)
 def patches(w, h, c, k, seed=4):      # which of k handfuls each little patch belongs to
     g = np.random.default_rng(seed); J = g.random((h // c + 4, w // c + 4, 2)); K = g.integers(0, k, J.shape[:2]); yy, xx = np.mgrid[:h, :w]; own = np.zeros((h, w), int); near = np.full((h, w), 1e9)
     for dy in range(3):
@@ -45,7 +41,7 @@ if have('hero'):
     i = Image.fromarray(a); save(i, 'hero', 1700, 86); save(i, 'hero-s', 900, 82)
 WIDE = dict(mill=900, bowl=1000, board=1200, pan=1200, fried=1000, box=1400)
 for n in ['mill', 'bowl', 'bowl-flour', 'bowl-dough', 'board', 'slab', 'slab-cut', 'pan', 'pan-raw', 'pan-gold', 'fried', 'glazed', 'box']:
-    if have(n): save(cutout(f'{IN}/{n}.png'), n, WIDE.get(n) or WIDE.get(n.split('-')[0]) or dict(slab=1200, glazed=1000)[n.split('-')[0]], 82)
+    if have(n): save(cutout(f'{IN}/{n}.png', np.array([10, 20, 15.]) if n in ('pan', 'pan-raw', 'pan-gold', 'fried') else SHADOW), n, WIDE.get(n) or WIDE.get(n.split('-')[0]) or dict(slab=1200, glazed=1000)[n.split('-')[0]], 82)
 for n, w in dict(cutter=1200, ring=1200, ball=600, butter=360, egg=360, milk=300, pour=400).items():
     if have(n): save(raw(n), n, w, 84)
 for p in glob.glob(IN + '/over-*.png') + glob.glob(IN + '/plain-*.png') + glob.glob(IN + '/top-*.png'):
@@ -57,8 +53,6 @@ for n in ('field', 'field-tall'):
     if have(n): save(grade(f'{IN}/{n}.png'), n, 1800 if n == 'field' else 900, 80)
 for n in ('ear', 'ear-tall'):
     if have(n): save(raw(n), n, 1800 if n == 'ear' else 900, 84)
-for n in ('light1', 'light2', 'light3'):      # only the shadows matter: the brightest plaster becomes white
-    if have(n): a = np.asarray(raw(n).convert('L')).astype(float); a = np.clip(a / np.percentile(a, 90), 0, 1) ** 1.25; Image.fromarray((a * 255).astype('uint8')).resize((1400, 875), Image.LANCZOS).save(f'{OUT}/{n}.webp', quality=62, method=6)
 fr = sorted(glob.glob(IN + '/wheel/*.png'))
 if len(fr) == 10:
     ims = [Image.open(p).convert('RGBA') for p in fr]; w, h = ims[0].size; a = np.max([np.asarray(i)[..., 3] for i in ims], 0) > 8; ys, xs = np.where(a); cx, cy = (xs[0:].min() + xs.max()) / 2, (ys.min() + ys.max()) / 2; s = max(xs.max() - xs.min(), ys.max() - ys.min()) + 8; b = tuple(int(round(v)) for v in (cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2))

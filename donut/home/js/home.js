@@ -15,7 +15,7 @@ const show = (e, o) => { e.style.opacity = o; e.style.visibility = o <= 0 ? 'hid
 const did = { pull: 0, cut: 0, flip: 0 }, drag = { x: 0, y: 0 }; let turn = 0, speed = 0;
 
 /* ---- layout: where everything rests, in page coordinates ---- */
-let V, R, off, G, T;      // V: a screen as the layout counts it (--u); R: the real one; off: how far V sits below its top
+let V, R, off, G, T, shy = [];      // V: a screen as the layout counts it (--u); R: the real one; off: how far V sits below its top
 const box = e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, w: r.width, h: r.height } };
 const spot = (b, fx, fy) => ({ x: b.x + b.w * fx, y: b.y + b.h * fy });
 const unit = document.body.appendChild(Object.assign(document.createElement('i'), { style: 'position:absolute;visibility:hidden;width:0;height:calc(100*var(--u))' }));
@@ -25,7 +25,7 @@ function layout() {
   const ex = tall ? { x: .47, base: .556, len: .60, sky: 300 / 1600 } : { x: .722, base: .677, len: .82, sky: 300 / 1125 };   // where the ear stands in its picture
   const e = { w: iw * k, h: ih * k }; e.x = sc.x + (sc.w - e.w) / 2; e.y = sc.y + (sc.h - e.h) / 2;
   const up = ex.sky * e.h; Object.assign(el.ear.style, { left: e.x + 'px', top: e.y - up - f.y + 'px', width: e.w + 'px', height: e.h + up + 'px' });
-  const H = e.h + up, base = (up + ex.base * e.h) / H, mid = (up + (ex.base - ex.len * .45) * e.h) / H; el.ear.style.setProperty('--cut', base * 100 + '%');
+  el.ear.style.clipPath = tall ? `inset(${f.y - e.y + up}px -100% -300% -100%)` : ''; const H = e.h + up, base = (up + ex.base * e.h) / H, mid = (up + (ex.base - ex.len * .45) * e.h) / H; el.ear.style.setProperty('--cut', base * 100 + '%');
   const foot = ((tall ? box(say.field.querySelector('.words h2')).y - .01 * V : f.y + f.h) - (e.y - up)) / H * 100, melt = `linear-gradient(#000 ${foot - (tall ? .12 : .30) * V / H * 100}%,transparent ${foot - .04 * V / H * 100}%)`; Object.assign(el.ear.querySelector('.stalk').style, { maskImage: melt, webkitMaskImage: melt });
   el.head.style.clipPath = `inset(0 0 ${100 - base * 100}% 0)`; el.ear.querySelector('.stalk').style.clipPath = `inset(${base * 100}% 0 0 0)`; el.head.style.transformOrigin = `${ex.x * 100}% ${mid * 100}%`;
   Object.assign(el.earGrab.style, { left: ex.x * 100 - (tall ? 16 : 6) + '%', width: (tall ? 32 : 12) + '%', top: (mid - .12) * 100 + '%', height: (base - mid + .16) * 100 + '%' });
@@ -35,6 +35,7 @@ function layout() {
   /* The timetable, in scroll pixels: "when this point stands at that height of the screen". */
   const at = (p, h) => p.y - off - h * V; let last = -1e9; const run = (...n) => n.map(x => last = Math.round(Math.max(last + 40, x)));
   const [e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, m0, m1] = run(f.y + .12 * V - off, at(G.mouth, .4), at(G.mound, .72), at(G.mound, .62), at(G.mound, .44), at(G.mound, .37), at(G.mound, .33), at(G.cut, .74), at(G.cut, .64), at(G.cut, .5), at(G.cut, .46), at(G.oil, .56), at(G.oil, .5), at(G.oil, .4), at(G.oil, .34), at(G.plate, .62), at(G.plate, .36), at(G.mid, .52));
+  shy = [...document.querySelectorAll('.field .words>*,.mill .words>*,.dough .words>*,.fry .words>*,.aside,.mix .words>*')].map(e => ({ e, o: 1, ...box(e) }));
   T = { e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, m0, m1 };
   const c = el.flour, top = G.chute.y - 10, h = Math.max(60, G.mound.y - top + 30); G.fx = Math.min(G.chute.x, G.mound.x) - 130; G.fw = Math.abs(G.chute.x - G.mound.x) + 260; G.ft = top; G.fh = h;
   Object.assign(c.style, { left: G.fx + 'px', top: top + 'px', width: G.fw + 'px', height: h + 'px' }); c.width = G.fw; c.height = h;
@@ -43,11 +44,10 @@ function layout() {
 
 /* ---- the whole page as a function of the scroll ---- */
 const carry = (a, b, t, lift = 0) => ({ x: mixv(a.x, b.x, ease(t)), y: mixv(a.y, b.y, t) - lift * Math.sin(Math.PI * t) });
-let flourOn = 0, busy = false, pos = scrollY, then = 0; const clouds = [...document.querySelectorAll('.cloud')];
+let flourOn = 0, busy = false, pos = scrollY, then = 0;
 function draw() {
   if (!G) return; const s = pos, t = T;
   if (!calm.matches && s < V * 1.6) el.star.style.transform = `translate3d(0,${s * .10}px,0) rotate(${s / V * 5}deg)`;
-  if (!calm.matches && s < V * 1.4) for (const c of clouds) c.style.transform = `translate3d(0,${s * c.dataset.k}px,0)`;      // nearer clouds pass sooner than far ones
 
   // the ear: pulled, then it falls into the hopper
   const a = seg(s, t.e0, t.e1), p = Math.max(did.pull, clamp(a * 8)), loose = 1 - clamp(a * 3), q = carry(G.ear, G.mouth, a);
@@ -87,6 +87,18 @@ function draw() {
   const m = seg(s, t.m0, t.m1), mp = carry(G.plate, G.mid, clamp(m / .8), 0), mz = mixv(1, (.377 * G.stage.w) / (.37 * G.glaze.w), ease(clamp(m / .8))), tip = 1 + .30 * seg(m, .55, .95);
   if (m > 0) set(el.fried, `translate3d(${mp.x - G.plate.x}px,${mp.y - G.plate.y}px,0) scale(${mz},${mz * tip})`, 1 - seg(m, .82, .98));
   show(el.stage, seg(m, .78, .90));
+
+  // words step aside for whatever is on its way past them, and come back once it has gone by
+  const out = []; const by = (x, y, w, h) => out.push([x - w, y - h, x + w, y + h]);
+  if (a > 0 && a < 1) by(q.x, q.y, G.ear.len * k * .14, G.ear.len * k * .5);
+  if (b > 0 && b < 1) { const z = bw * mixv(bs, .62 * G.slab.w / bw, b) * .5; by(bp.x, bp.y, z, z * .8) }
+  if (r > 0 && r < 1) { const z = .175 * G.slab.w * rk; by(rp.x, rp.y, z, z * .8) }
+  if (o > 0 && o < 1) { const z = .37 * G.glaze.w * mixv(fk, 1, ease(o)); by(fp.x, fp.y, z, z * .8) }
+  if (m > 0 && m < .9) { const z = .37 * G.glaze.w * mz; by(mp.x, mp.y, z, z * .9) }
+  for (const w of shy) {
+    const gap = Math.min(...out.map(([x0, y0, x1, y1]) => Math.max(w.x - x1, x0 - w.x - w.w, w.y - y1, y0 - w.y - w.h)), V), n = w.e.contains(document.activeElement) ? 1 : clamp((gap - .005 * V) / (.06 * V));
+    if (n !== w.o) { w.o = n; w.e.style.opacity = n === 1 ? '' : n }
+  }
 }
 /* Things have weight: they follow the scroll a moment later and come to rest softly. */
 const step = now => { const gap = scrollY - pos, dt = Math.min(.05, (now - then) / 1000 || .016); then = now; pos = calm.matches || Math.abs(gap) < .4 || Math.abs(gap) > V * 1.5 ? scrollY : pos + gap * (1 - Math.exp(-dt * 11)); draw(); if (pos !== scrollY) requestAnimationFrame(step); else busy = false };
@@ -115,8 +127,8 @@ function fall(now) {
   const y0 = scrollY - G.ft, seen = flourOn > 0 && y0 < G.fh && y0 + R > 0; if (!seen) { falling = false; return }
   const end = scrollY > T.d1 ? 0 : flourOn, x = t => mixv(G.chute.x, G.mound.x, t * t * (3 - 2 * t)) - G.fx, Y = t => 10 + (G.fh - 40) * t, thick = 1 + Math.min(1.6, Math.abs(speed) * .5), w = G.mill.w * .030 * thick, n = 40;
   if (end > 0) {
-    for (const [m, al] of [[1.9, .06], [1.55, .08], [1.25, .12], [.95, .22], [.6, .5]]) { pen.beginPath(); for (let i = 0; i <= n; i++) { const t = i / n * end; pen.lineTo(x(t) - w * m * (1 + .5 * t) * (1 + .12 * Math.sin(t * 30 - now * .012)), Y(t)) } for (let i = n; i >= 0; i--) { const t = i / n * end; pen.lineTo(x(t) + w * m * (1 + .5 * t) * (1 + .12 * Math.sin(t * 26 - now * .013 + 2)), Y(t)) } pen.fillStyle = `rgba(255,251,240,${al})`; pen.fill() }
-    pen.fillStyle = '#fffdf6'; for (const g of grains) { g.t += dt * g.v * (.5 + g.t * 1.5) * (calm.matches ? 0 : 1); if (g.t > 1) g.t = 0; if (g.t > end) continue; const s = g.r * w * (3 + 5 * g.t) * thick; pen.globalAlpha = .75 * (1 - Math.abs(g.r) * .7); pen.fillRect(x(g.t) + s, Y(g.t), g.z, g.z * 1.6) } pen.globalAlpha = 1;
+    for (const [m, al] of [[1.9, .07], [1.55, .08], [1.25, .14], [.95, .30], [.6, .6]]) { pen.beginPath(); for (let i = 0; i <= n; i++) { const t = i / n * end; pen.lineTo(x(t) - w * m * (1 + .5 * t) * (1 + .12 * Math.sin(t * 30 - now * .012)), Y(t)) } for (let i = n; i >= 0; i--) { const t = i / n * end; pen.lineTo(x(t) + w * m * (1 + .5 * t) * (1 + .12 * Math.sin(t * 26 - now * .013 + 2)), Y(t)) } pen.fillStyle = m > 1.2 ? `rgba(196,152,104,${al})` : `rgba(255,253,247,${al})`; pen.fill() }
+    for (const g of grains) { pen.fillStyle = g.z > 1.2 ? '#fffdf6' : '#e2c49c'; g.t += dt * g.v * (.5 + g.t * 1.5) * (calm.matches ? 0 : 1); if (g.t > 1) g.t = 0; if (g.t > end) continue; const s = g.r * w * (3 + 5 * g.t) * thick; pen.globalAlpha = .75 * (1 - Math.abs(g.r) * .7); pen.fillRect(x(g.t) + s, Y(g.t), g.z, g.z * 1.6) } pen.globalAlpha = 1;
     if (end < .98) { const y = Y(end), c = pen.createLinearGradient(0, y - V * .16, 0, y); c.addColorStop(0, 'rgba(0,0,0,0)'); c.addColorStop(1, '#000'); pen.globalCompositeOperation = 'destination-out'; pen.fillStyle = c; pen.fillRect(0, y - V * .16, G.fw, V * .16 + 40); pen.globalCompositeOperation = 'source-over' }      // its front is loose, not cut
     if (end >= .98) for (let i = 0; i < 5; i++) { const q = (now * .0004 + i / 5) % 1, R = w * (3 + 9 * q), c = pen.createRadialGradient(x(1) + Math.sin(i * 4) * w * 3, Y(1) - q * 18, 0, x(1) + Math.sin(i * 4) * w * 3, Y(1) - q * 18, R); c.addColorStop(0, `rgba(255,252,244,${.34 * (1 - q)})`); c.addColorStop(1, 'rgba(255,252,244,0)'); pen.fillStyle = c; pen.fillRect(0, 0, G.fw, G.fh) }
   }
@@ -149,6 +161,11 @@ grab(el.cutGrab, { move(_, y) { if (!did.cut) drag.c = clamp(y, 0, G.slab.h * .3
 $('#doCut').onclick = press;
 const flipIt = () => { const go = () => { if (did.flip) return; tween(900, t => { did.flip = t }) }; if (scrollY < T.r1) { travel(T.r1 + 4); const t0 = Date.now(), w = setInterval(() => { if (scrollY >= T.r1 || Date.now() - t0 > 1800) { clearInterval(w); go() } }, 60) } else go() };
 el.panGrab.addEventListener('click', flipIt); $('#doFlip').onclick = flipIt;
+
+/* The bar: open at the top, gone while the page moves on, back when it is scrolled up. */
+const bar = $('#bar'); let mark = scrollY;
+const heed = () => { const y = scrollY, low = y > innerHeight * .5; bar.classList.toggle('low', low); if (!low) { bar.classList.remove('gone'); mark = y } else if (Math.abs(y - mark) > 8) { bar.classList.toggle('gone', y > mark); mark = y } };
+addEventListener('scroll', heed, { passive: true }); heed();
 
 /* A heading rises into place once, when it is reached. */
 if (!calm.matches && 'IntersectionObserver' in window) {

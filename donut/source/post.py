@@ -9,7 +9,7 @@ from PIL import Image, ImageFilter
 IN, OUT = (sys.argv[1:3] + ['', ''])[:2]
 SHADOW = np.array([74, 40, 18.])       # shadows on ivory read as warm brown, never grey
 
-def cutout(path):
+def cutout(path, SHADOW=SHADOW):
     a = np.asarray(Image.open(path).convert('RGBA')).astype(float); al = a[..., 3:] / 255
     k = np.clip((1 - al) / .06, 0, 1) * np.clip(1 - a[..., :3].max(-1, keepdims=True) / 60, 0, 1); a[..., :3] += (SHADOW - a[..., :3]) * k
     h, w = a.shape[:2]; y, x = np.mgrid[0:h, 0:w]              # let the shadow melt away before the picture edge
