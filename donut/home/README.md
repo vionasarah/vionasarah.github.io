@@ -8,4 +8,5 @@
 - `js/mix.js`: bases and toppings; a donut is a plan of four quarters. Tap dresses the whole donut, drag dresses one quarter. `js/box.js`: the box of six, one donut at a time.
 - `img/`: made by `../source/post_home.py` from renders by `../source/props.py`, `donut.py` and `wheat.py`. All states of one object share a camera, so they can be swapped file by file.
 
-- `js/order.js`: the order button that follows the visitor, the order summary and its WhatsApp message. Put the shop's number in `SHOP`.
+- `js/order.js`: the order button in the bar and the order summary. This is a demo: placing the order says so and nothing is sent.
+- Colours: three flat ones in `:root` of `home.css`, green, cream and pink, which take turns section by section. Words fade while an object passes over them (`shy` in `home.js`).

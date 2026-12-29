@@ -1,5 +1,5 @@
-/* The opening. From the first frame cream is landing on a plain donut: a film rendered in 3D (img/pour), chopped
-   pistachio falling at its end, then the title, then one bite. The drips are alive, see drips.js. show(t) paints any moment. */
+/* The opening. From the first frame cream is landing on a plain donut: a film rendered in 3D (img/pour), dried
+   strawberry falling at its end, then the title, then one bite. The drips are alive, see drips.js. show(t) paints any moment. */
 import { dripping } from './drips.js';
 const $ = s => document.querySelector(s), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), seg = (t, a, b) => clamp((t - a) / (b - a)), ease = t => t * t * (3 - 2 * t);
 const root = document.documentElement, FPS = 20, FRAMES = 113, CUT = 5.6, BITE = 6.8, END = 8.1;

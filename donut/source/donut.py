@@ -20,7 +20,7 @@ A.add_argument('--cam', default='hero', choices=['hero', 'top', 'macro', 'over',
 A.add_argument('--angle', type=float, default=0)
 A.add_argument('--frames', type=int, nargs=2)
 A.add_argument('--total', type=int, default=60)
-A.add_argument('--topping', default='chopped', choices=['slices', 'berry', 'pistachio', 'almond', 'white', 'dark', 'chopped'], help='what covers the drip donut')
+A.add_argument('--topping', default='berry', choices=['slices', 'berry', 'pistachio', 'almond', 'white', 'dark'], help='what covers the drip donut')
 A.add_argument('--even', action='store_true', help='toppings all round, for quarters that can be mixed')
 A.add_argument('--bare', action='store_true', help='no glaze yet')
 A.add_argument('--plain', action='store_true', help='glaze only')
@@ -43,7 +43,6 @@ FLAVOURS = {
  'almond':     dict(c=(.40, .165, .045),    r=.17, coat=.7, sss=.2, t=.050, top=[('almond', 120, 'all'), ('sugar', 160, 'all')]),
 }
 FLAVOURS['drip'] = dict(c=(.80, .15, .235), r=.10, coat=1, sss=.2, t=.080, top={
-    'chopped': [('chopped', 430, 'all'), ('pistachio', 330, 'all'), ('dust', 900, 'all')],
     'slices': [('slice', 30, 'all'), ('white', 420, 'all'), ('berrydust', 700, 'all')], 'berry': [('berry', 1900, 'all'), ('white', 300, 'all'), ('berrydust', 2600, 'all')],
     'white': [('white', 1500, 'all'), ('whitedust', 900, 'all')], 'dark': [('dark', 1500, 'all'), ('darkdust', 1500, 'all')],
     'pistachio': [('pistachio', 1900, 'all'), ('dust', 2600, 'all'), ('berry', 160, 'all')], 'almond': [('almond', 150, 'all'), ('white', 160, 'all'), ('berrydust', 500, 'all')]}[o.topping])
@@ -235,9 +234,9 @@ def slice_(seed, L=.215):     # a slice cut lengthways through a strawberry
 
 def kinds(k):
     M = material; f = [('n', 18, .010)]
-    if k in ('pistachio', 'chopped'):      # chopped: larger bits, so each one reads from afar
+    if k == 'pistachio':
         ms = [M('pist%d' % i, c, .6, sss=.2, vary=(11, .75, 1.25), bump=f) for i, c in enumerate([(.33, .37, .075), (.22, .28, .045), (.50, .47, .16), (.17, .070, .050)])]
-        return [(crumb(i, (.040 + .006 * (i % 4)) * (1.5 if k == 'chopped' else 1), .8), ms[[0, 1, 2, 0, 1, 2, 0, 3][i % 8]]) for i in range(32)], (.35, 1.3), .35
+        return [(crumb(i, .040 + .006 * (i % 4), .8), ms[[0, 1, 2, 0, 1, 2, 0, 3][i % 8]]) for i in range(32)], (.35, 1.3), .35
     if k == 'slice': return [(slice_(i), M('slice', (.7, .05, .05), .22, coat=.6, sss=.35, attr='Col', bump=[('n', 30, .004)])) for i in range(8)], (.80, 1.12), 0
     if k == 'white': return [(crumb(360 + i, .040 + .010 * (i % 3), .4, .3, 14), M('white', (.90, .80, .62), .42, sss=.3, bump=f)) for i in range(20)], (.35, 1.35), .3
     if k == 'mesis':                     # sugar strands: short rounded rods in six colours
@@ -293,7 +292,7 @@ for kind, count, spread in F['top']:
         ob.parent = turn; placed += 1
 D.parent = G.parent = turn; G.hide_render = o.bare
 if DRIP and not o.still and not o.film:      # toppings that have let go
-    pool = [(m, a, k) for k, n in {'slices': (('slice', 8), ('white', 12)), 'berry': (('berry', 18), ('white', 5)), 'pistachio': (('pistachio', 30), ('berry', 5)), 'almond': (('almond', 10), ('white', 6), ('berry', 5)), 'chopped': (('chopped', 18), ('pistachio', 8))}[o.topping] for m, a in kinds(k)[0][:n]]
+    pool = [(m, a, k) for k, n in {'slices': (('slice', 8), ('white', 12)), 'berry': (('berry', 18), ('white', 5)), 'pistachio': (('pistachio', 30), ('berry', 5)), 'almond': (('almond', 10), ('white', 6), ('berry', 5))}[o.topping] for m, a in kinds(k)[0][:n]]
     for m, a, k in pool:
         if not m.materials: m.materials.append(a)
     from bpy_extras.object_utils import world_to_camera_view as see

@@ -89,9 +89,10 @@ h3{margin:0;font:400 28px/1.1 Imbue,serif}
 .counter{grid-column:8/13;z-index:4;position:relative;align-self:center}
 .counter .tray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0 24px}
 .pick{display:grid;justify-items:center;align-content:start;gap:8px;width:100%;font-size:16px;line-height:1.15;text-align:center;transition:opacity .3s}.pick i{width:100%;aspect-ratio:1;background-size:118%;background-position:center;transition:scale .5s var(--settle)}
+.pick.is-base i{border-radius:50%;background-color:var(--cream);background-size:112%}
 .pick.is-top i{width:74%;margin:6% 0;border-radius:50%;background-size:380%;background-position:24% 62%;box-shadow:0 0 0 2px #fff8,0 8px 18px -8px #14281f99}.pick[aria-disabled=true]{opacity:.5}
 .slot.now::after{content:"";position:absolute;inset:-9%;border-radius:50%;border:2px dashed var(--green);}
-.note{margin-top:18px;font-size:16px;line-height:1.45;max-width:34em}
+.note{margin-top:18px;text-wrap:balance;font-size:16px;line-height:1.45;max-width:34em}
 .sum{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 24px;min-height:48px}.sum p{font:400 30px/1.1 Imbue,serif}
 .fly{position:fixed;z-index:30;left:0;top:0;pointer-events:none}
 #flour{position:absolute;left:0;top:0;z-index:1;pointer-events:none}
