@@ -12,7 +12,7 @@ export function intro() {
 
   // the film: pictures are asked for in order and let go once shown
   const shots = Array(FRAMES), ready = i => i && i.complete && i.naturalWidth; let asked = 0, shown = -1, dead = false;
-  const ask = upTo => { while (asked < Math.min(FRAMES, upTo)) { const i = shots[asked] = new Image(); i.fetchPriority = 'high'; i.src = `img/pour/${small ? 's' : 'l'}${String(asked++).padStart(2, '0')}.avif`; i.onerror = () => { dead = true }; i.decode?.().catch(() => {}) } };
+  const ask = upTo => { while (asked < Math.min(FRAMES, upTo)) { const i = shots[asked] = new Image(); i.fetchPriority = asked < 12 ? 'high' : 'auto'; i.src = `img/pour/${small ? 's' : 'l'}${String(asked++).padStart(2, '0')}.avif`; i.onerror = () => { dead = true }; i.decode?.().catch(() => {}) } };
   function project(t) {      // two neighbouring frames are mixed, so twenty a second move like sixty
     const f = Math.min(FRAMES - 1, t * FPS), a = Math.floor(f), m = f - a, A = shots[a], B = shots[a + 1]; if (!ready(A) || Math.abs(f - shown) < .02) return; shown = f; const w = film.width, h = film.height;
     roll.globalAlpha = 1; roll.clearRect(0, 0, w, h); roll.drawImage(A, 0, 0, w, h); if (m > .04 && ready(B)) { roll.globalAlpha = m; roll.drawImage(B, 0, 0, w, h) }
@@ -29,7 +29,7 @@ export function intro() {
     see(piece, b >= 0 && away < 1 ? 1 - ease(seg(away, .45, 1)) : 0); piece.style.transform = `translate3d(${away * away * 46 + away * 5}%,${-away * 16 + away * away * 6}%,0) rotate(${away * 26}deg)`;
     const float = seg(t, END, END + 2.5), sink = Math.exp(-t * 3.2) * Math.sin(t * 9) * .7;      // it gives a little under the first cream
     donut.style.transform = `translate3d(${tug * 1.5}%,${sink - tug * .9 + Math.sin(t * .9) * .8 * float}%,0) rotate(${tug * 2.4 + Math.sin(t * .62) * .8 * float}deg)`;
-    on('one', t > .7); on('two', t > 1.3); on('rest', t > 2.3); on('guide', t > 7.6);
+    on('guide', t > 7.6);      // the words come by themselves, see the head of the page
   }
   function fit() { const r = star.offsetWidth, d = Math.min(2, devicePixelRatio || 1), px = Math.round(r * Math.min(d, small ? 2 : 1.5)); drips.size(px); air.width = Math.round(r * d); air.height = Math.round(air.width * 1.5); film.width = small ? 640 : 800; film.height = film.width * 1.375; shown = -1; drips.paint() }
   function tick(now) {

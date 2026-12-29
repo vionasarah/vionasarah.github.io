@@ -38,7 +38,7 @@ function layout() {
   shy = [...document.querySelectorAll('.field .words>*,.mill .words>*,.dough .words>*,.fry .words>*,.aside,.mix .words>*')].map(e => ({ e, o: 1, ...box(e) }));
   T = { e0, e1, f1, i0, i1, d1, b0, b1, s1, c1, r0, r1, l0, l1, q0, q1, m0, m1 };
   const c = el.flour, top = G.chute.y - 10, h = Math.max(60, G.mound.y - top + 30); G.fx = Math.min(G.chute.x, G.mound.x) - 130; G.fw = Math.abs(G.chute.x - G.mound.x) + 260; G.ft = top; G.fh = h;
-  Object.assign(c.style, { left: G.fx + 'px', top: top + 'px', width: G.fw + 'px', height: h + 'px' }); c.width = G.fw; c.height = h;
+  Object.assign(c.style, { transform: `translate(${G.fx}px,${top}px)`, width: G.fw + 'px', height: h + 'px' }); c.width = G.fw; c.height = h;
   pos = scrollY; draw();
 }
 
