@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>9 prompt untuk bikin web 3D produkmu | @yoona.ms</title>
+<meta name="description" content="Isi data produkmu sekali, semua prompt terisi sendiri. Tinggal salin.">
+<meta name="theme-color" content="#5A1024">
+<meta property="og:title" content="9 prompt untuk bikin web 3D produkmu">
+<meta property="og:description" content="Isi data produkmu sekali, semua prompt terisi sendiri. Tinggal salin.">
+<link rel="icon" href="img/nara-04.webp">
+<link rel="preload" href="fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<header class="buka">
+  <p class="akun"><a href="https://www.instagram.com/yoona.ms/">@yoona.ms</a><span>AI-generated</span></p>
+  <div class="judul">
+    <h1><span>Produkmu juga bisa punya</span> <img src="img/web3d.webp" width="877" height="257" alt="web 3D"></h1>
+    <p class="pita">9 prompt, tinggal salin</p>
+    <p class="intro">Isi data produkmu sekali. Semua prompt di bawah terisi sendiri.</p>
+    <a class="tombol" href="#isi">Mulai isi</a>
+  </div>
+  <img class="nara" src="img/nara-05.webp" width="458" height="760" alt="Nara, robot kecil, menunjuk ke samping">
+</header>
+
+<main>
+<section class="siap" aria-labelledby="h-siap">
+  <h2 id="h-siap">Yang perlu disiapkan</h2>
+  <dl>
+    <div><dt>AI yang bisa menulis kode</dt><dd>Aku pakai Claude Code. AI lain boleh, asal bisa membuat dan menampilkan halaman web.</dd></div>
+    <div><dt>Gambar produk</dt><dd>Gambar 3D-ku dibuat dengan Blender, dan AI yang menjalankannya. Kalau AI yang kamu pakai tidak bisa, pakai foto produkmu sendiri.</dd></div>
+    <div><dt>Tempat memasang web</dt><dd>Cloudflare Pages atau Netlify. Keduanya punya paket gratis.</dd></div>
+    <div><dt>Waktu untuk revisi</dt><dd>Hasilnya tidak langsung jadi dalam sekali prompt. Punyaku juga direvisi berkali-kali.</dd></div>
+  </dl>
+</section>
+
+<div class="kerja">
+<section class="form" id="isi" aria-labelledby="h-isi">
+  <h2 id="h-isi">Isi sekali di sini</h2>
+  <p class="ket">Isianmu hanya tersimpan di HP atau laptopmu sendiri.</p>
+  <form id="form" autocomplete="off"></form>
+  <button class="hapus" id="hapus" type="button">Kosongkan semua isian</button>
+</section>
+
+<section class="daftar" aria-labelledby="h-prompt">
+  <h2 id="h-prompt">Salin satu per satu</h2>
+  <p class="ket">Kirim berurutan di chat yang sama. Lihat hasilnya dulu, baru lanjut ke prompt berikutnya.</p>
+  <ol id="prompt"></ol>
+</section>
+</div>
+
+<section class="catatan" aria-labelledby="h-catatan">
+  <div class="kepala"><div><h2 id="h-catatan">Kalimat pendek untuk revisi</h2><p class="ket">Kirim bersama screenshot. Satu gambar lebih jelas daripada penjelasan panjang.</p></div><img src="img/nara-04.webp" width="373" height="760" alt="" loading="lazy"></div>
+  <ul id="pendek"></ul>
+</section>
+
+<section class="masalah" aria-labelledby="h-masalah">
+  <h2 id="h-masalah">Masalah yang aku alami</h2>
+  <dl>
+    <div><dt>Versi pertama terasa biasa saja</dt><dd>Halamannya rapi, tapi ceritanya tidak nyambung. Aku mulai lagi dari prototipe polos, dan baru dari situ gerakannya terasa pas.</dd></div>
+    <div><dt>Ada ruang kosong yang besar</dt><dd>Baru ketahuan waktu webnya dibuka di HP dalam mode desktop. Layarnya lebar sekaligus tinggi, jadi susunannya salah. Tes juga di mode itu.</dd></div>
+    <div><dt>Gambar menabrak judul di HP</dt><dd>Di laptop kelihatan bagus, di HP bertumpuk. Gambarnya dikecilkan khusus untuk HP.</dd></div>
+    <div><dt>Judulnya muncul terlalu lama</dt><dd>Sisi kiri layar kosong sekitar 3 detik. Sekarang judulnya mulai bergerak sebelum 1 detik.</dd></div>
+  </dl>
+</section>
+
+<section class="jujur" aria-labelledby="h-jujur">
+  <h2 id="h-jujur">Sebelum kamu bagikan</h2>
+  <ul>
+    <li>Kalau produknya cuma contoh, tulis di webnya bahwa itu proyek konsep.</li>
+    <li>Pakai foto milikmu sendiri atau yang lisensinya bebas.</li>
+    <li>Jangan mengarang testimoni atau jumlah pembeli.</li>
+    <li>Kalau gambarnya dibuat dengan AI, sebutkan di postinganmu.</li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <div>
+    <h2>Webmu sudah jadi?</h2>
+    <p>Posting hasilnya, lalu tag <a href="https://www.instagram.com/yoona.ms/">@yoona.ms</a>. Nanti aku masukkan ke story, biar karyamu dilihat lebih banyak orang juga.</p>
+    <a class="tombol" href="https://www.instagram.com/yoona.ms/">Follow @yoona.ms</a>
+    <p class="kecil">bikin apa aja pakai AI</p>
+  </div>
+  <img src="img/nara-14.webp" width="477" height="760" alt="Nara melambaikan dua tangan" loading="lazy">
+</footer>
+
+<div class="bilah" id="bilah"><p id="hitung" aria-live="off"></p><button type="button" id="semua">Salin semua</button></div>
+<p class="info" id="info" role="status"></p>
+<noscript><p class="info ada">Nyalakan JavaScript supaya promptnya muncul.</p></noscript>
+<script src="isi.js"></script>
+</body>
+</html>
